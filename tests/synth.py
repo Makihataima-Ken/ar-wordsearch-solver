@@ -1,0 +1,118 @@
+"""Synthetic word-search sheets and camera scenes with known ground truth."""
+
+from functools import lru_cache
+
+import cv2
+import numpy as np
+
+from tools.ttf import Font, font_path
+
+EXAMPLE_1_ROWS = ["ELSBKQGBCN", "NGCHCERNBS", "DHDUUSRBSS", "MBHEBRMNEJ", "CAMERAROEN",
+                  "PERDTESIJL", "IRVRTFDSSS", "XUILGLDIRW", "EXICSBTVGP", "LFVRRENROC"]
+EXAMPLE_2_ROWS = ["MQLEXVGIOCAH", "TOADICWPNOAQ", "UXNSCLYBGRZB", "SLIVFATGXNLS",
+                  "YOLSJVMKSECP", "NFWPSEZEORVU", "FFZFRKGVRXQL", "GLEXIPSDIADE",
+                  "CDNBSISREISN", "KDLJRJTYORGR", "IEDTZADWZPHE", "KREXMFILTERK"]
+EXAMPLE_WORDS = ["CAMERA", "PIXEL", "KERNEL", "FILTER", "CORNER", "VISION", "MATRIX", "EDGE", "ROBOT"]
+# Expected on both sheets: all found except ROBOT.
+
+PAPER, INK = 250, 20
+
+
+@lru_cache(maxsize=None)
+def _font(name: str) -> Font:
+    return Font(font_path(name))
+
+
+@lru_cache(maxsize=None)
+def _glyph(name: str, ch: str, cap_px: int):
+    return _font(name).render(ch, cap_px)
+
+
+def random_rows(rows: int, cols: int, seed: int = 0) -> list[str]:
+    rng = np.random.default_rng(seed)
+    return ["".join(chr(65 + v) for v in rng.integers(0, 26, cols)) for _ in range(rows)]
+
+
+def render_sheet(rows: list[str], cell_px: int = 60, frame_px: int = 8, font: str = "arialbd.ttf",
+                 gridlines: bool = False, decorations: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """White sheet with a black-framed letter grid. Returns (gray image, inner-frame corners TL,TR,BR,BL)."""
+    n_rows, n_cols = len(rows), len(rows[0])
+    margin = 80
+    top = margin + (130 if decorations else 0)
+    bottom = margin + (220 if decorations else 0)
+    gw, gh = n_cols * cell_px, n_rows * cell_px
+    x0, y0 = margin + frame_px, top + frame_px
+    sheet = np.full((y0 + gh + frame_px + bottom, x0 + gw + frame_px + margin), PAPER, np.uint8)
+    sheet[y0 - frame_px:y0 + gh + frame_px, x0 - frame_px:x0 + gw + frame_px] = INK
+    sheet[y0:y0 + gh, x0:x0 + gw] = PAPER
+    if gridlines:
+        for i in range(1, n_cols):
+            sheet[y0:y0 + gh, x0 + i * cell_px - 1:x0 + i * cell_px + 1] = INK
+        for i in range(1, n_rows):
+            sheet[y0 + i * cell_px - 1:y0 + i * cell_px + 1, x0:x0 + gw] = INK
+    cap = int(round(cell_px * 0.5))
+    for r, line in enumerate(rows):
+        for c, ch in enumerate(line):
+            mask, descent = _glyph(font, ch, cap)
+            h, w = mask.shape
+            baseline = y0 + r * cell_px + (cell_px + cap) // 2
+            ty = baseline + descent - h
+            tx = x0 + c * cell_px + (cell_px - w) // 2
+            region = sheet[ty:ty + h, tx:tx + w]
+            region[:] = np.minimum(region, PAPER - (mask.astype(np.int32) * (PAPER - INK) // 255)).astype(np.uint8)
+    if decorations:
+        cv2.putText(sheet, "WORD SEARCH", (x0, top - 40), cv2.FONT_HERSHEY_DUPLEX, 2.0, INK, 4, cv2.LINE_AA)
+        ly = y0 + gh + frame_px + 60
+        cv2.putText(sheet, "FIND THESE WORDS", (x0, ly), cv2.FONT_HERSHEY_DUPLEX, 0.9, INK, 2, cv2.LINE_AA)
+        for i, word in enumerate(EXAMPLE_WORDS):
+            pos = (x0 + (i % 3) * max(gw // 3, 150), ly + 45 + (i // 3) * 38)
+            cv2.putText(sheet, word, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.8, INK, 2, cv2.LINE_AA)
+    corners = np.array([[x0, y0], [x0 + gw, y0], [x0 + gw, y0 + gh], [x0, y0 + gh]], np.float32)
+    return sheet, corners
+
+
+def background(size: tuple[int, int] = (1280, 720), seed: int = 0) -> np.ndarray:
+    """Brown desk-like texture with horizontal streaks."""
+    w, h = size
+    rng = np.random.default_rng(seed)
+    streaks = cv2.GaussianBlur(rng.normal(0, 14, (h, w)).astype(np.float32), (0, 0), sigmaX=40, sigmaY=1)
+    grain = rng.normal(0, 3, (h, w)).astype(np.float32)
+    base = np.array([95, 135, 175], np.float32)                 # BGR
+    img = base[None, None, :] + (streaks * 6 + grain)[:, :, None]
+    return np.clip(img, 0, 255).astype(np.uint8)
+
+
+def scene_homography(sheet_shape, rot_deg=0.0, tilt_deg=0.0, scale=1.0, size=(1280, 720), offset=(0, 0)) -> np.ndarray:
+    """Sheet px -> frame px for a sheet rotated in-plane, tilted about the horizontal axis and viewed by a pinhole camera."""
+    sh, sw = sheet_shape[:2]
+    w, h = size
+    f = 1000.0
+    px_per_sheet_px = 0.85 * h / sh * scale
+    dist = f / px_per_sheet_px
+    a, t = np.deg2rad(rot_deg), np.deg2rad(tilt_deg)
+    rz = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+    rx = np.array([[1, 0, 0], [0, np.cos(t), -np.sin(t)], [0, np.sin(t), np.cos(t)]])
+    rot = rx @ rz
+    center = np.array([[1, 0, -sw / 2], [0, 1, -sh / 2], [0, 0, 1]], float)
+    extrinsic = np.column_stack([rot[:, 0], rot[:, 1], [0, 0, dist]])
+    k = np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1]])
+    shift = np.array([[1, 0, offset[0]], [0, 1, offset[1]], [0, 0, 1]], float)
+    hom = shift @ k @ extrinsic @ center
+    return hom / hom[2, 2]
+
+
+def place_in_scene(sheet, corners, rot_deg=0.0, tilt_deg=0.0, scale=1.0, size=(1280, 720), seed=0,
+                   offset=(0, 0)) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Render the sheet into a camera frame. Returns (BGR frame, grid corners in the frame, sheet->frame homography)."""
+    hom = scene_homography(sheet.shape, rot_deg, tilt_deg, scale, size, offset)
+    shrink = np.sqrt(abs(np.linalg.det(hom[:2, :2])))
+    src = sheet
+    if shrink < 0.9:                                             # avoid aliasing when the sheet gets smaller
+        src = cv2.GaussianBlur(sheet, (0, 0), 0.45 / shrink)
+    frame = background(size, seed)
+    warped = cv2.warpPerspective(src, hom, size, flags=cv2.INTER_LINEAR)
+    cover = cv2.warpPerspective(np.full(sheet.shape, 255, np.uint8), hom, size, flags=cv2.INTER_LINEAR)
+    alpha = (cover.astype(np.float32) / 255)[:, :, None]
+    frame = (frame * (1 - alpha) + warped[:, :, None].astype(np.float32) * alpha).astype(np.uint8)
+    frame_corners = cv2.perspectiveTransform(corners.reshape(-1, 1, 2).astype(np.float64), hom).reshape(-1, 2)
+    return frame, frame_corners, hom

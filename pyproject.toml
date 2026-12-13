@@ -1,10 +1,17 @@
 [project]
-name = "project"
+name = "ar-wordsearch"
 version = "0.1.0"
-description = "Add your description here"
+description = "Real-time AR word search solver (classical computer vision, OpenCV + NumPy)"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "numpy>=2.5.5",
     "opencv-python>=5.1.0.95",
 ]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
