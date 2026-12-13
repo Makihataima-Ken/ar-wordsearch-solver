@@ -6,3 +6,10 @@ CELL_PX = 64               # warp resolution per cell for letter reading
 GLYPH_SIZE = 32            # normalized glyph image side
 GLYPH_INNER = 28           # longer side of the glyph inside the image
 GRID_MIN, GRID_MAX = 8, 16 # allowed rows / cols
+
+# ---- grid detection (T2) ----
+QUAD_MIN_AREA = 0.01       # candidate area as a fraction of the image
+QUAD_MAX_SIDE_RATIO = 3.0  # opposite sides may differ at most this much
+GRID_MIN_SCORE = 0.7       # periodicity score below this means "no grid" (sheet outline alone scores ~0.6)
+COUNT_MIN_CONTRAST = 0.5   # row/column count is trusted above this comb contrast
+CORNER_MAX_SHIFT = 6.0     # px a sub-pixel refinement may move a corner

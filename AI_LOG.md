@@ -31,3 +31,18 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - Planned test "Otsu fails under an illumination gradient of 0.6" was wrong for a high-contrast sheet: black ink stays darker than shaded paper, so Otsu still works. The test now uses a weaker print (ink ≈ 102, paper ≈ 240) and gradient 0.75, where shaded paper really becomes darker than lit ink.
   - First version of the FPS-meter test mixed one slow interval into the rolling window; window reduced to 3 intervals.
 - **Open:** letter-accuracy columns of the experiments stay empty until the reader (T3) exists; the scripts fill them automatically when re-run. Live snapshots must be captured by the team (`data/snapshots/README.md`).
+
+## T2 — Grid detection and perspective transform
+
+- **Requested:** find the grid frame among contour quadrilaterals (not the largest one), order and refine corners to sub-pixel accuracy, warp, infer rows and columns from projection profiles, build the cell map with neighbors, reject frames without a grid.
+- **Accepted:**
+  - `ar_wordsearch/grid_detect.py`: `find_quad_candidates`, `order_corners`, `score_candidate`, `refine_corners`, `detect_grid`.
+  - `ar_wordsearch/grid_layout.py`: `make_layout`, `warp_grid`, `scaled_H_inv`, `rotate_layout`, `remove_long_lines`, `count_lines`, `estimate_grid_size`, `build_layout`, `neighbors`, `build_cell_map`.
+  - Measured on 56 synthetic scenes (sizes 8–16, tilt 0–60°, with and without printed cell lines): corner error about 0.4 px and correct row/column count for every case with cells ≥ 18 px; failures only below ~17 px cells combined with 60° tilt, or below ~12 px cells. Both example images: correct corners, 10×10 and 12×12. Detection takes about 15 ms.
+- **Rejected / corrected (found by tests and by looking at debug images):**
+  - `approxPolyDP` corners alone were off by up to 15 px (it cuts corners). Replaced by fitting a line to the contour points of each side and intersecting the lines.
+  - Gaussian blur + morphological closing before contour extraction welded wide letters (`W`) to the frame at 640 px width and bent the contour. Both removed.
+  - `cv2.cornerSubPix` did not converge on the frame's inner corner: its window also sees the outer edge of the thick frame. Replaced by our own refinement: sample intensity profiles across each side, take the dark→bright gradient peak with parabola interpolation, robust line fit, intersect.
+  - Removing printed cell lines with a binary opening failed because thin lines break up after warping and thresholding. Replaced by a gray-level closing with 1×L kernels, which also catches faint lines.
+  - Score threshold raised from 0.35 to 0.7: the sheet outline alone scores about 0.6, real grids 1.2–2.3.
+  - A sheet with printed cell lines yields only the frame's outer contour; added `_inset_frame` to move the corners to the inner edge.
