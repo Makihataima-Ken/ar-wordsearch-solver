@@ -18,3 +18,16 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - `tests/synth.py`: sheet renderer and pinhole-camera scene with exact homography; ground truth for the two example sheets typed in by reading the images.
 - **Rejected / corrected:** first baseline computation in `Font.render` reported a 1 px descent for `H` (off by one from the polygon boundary row); fixed after the test caught it.
 - **To verify by the team:** `EXAMPLE_1_ROWS` / `EXAMPLE_2_ROWS` in `tests/synth.py` against the example images.
+
+## T1 — Video pipeline and preprocessing
+
+- **Requested:** one frame-source class for camera / video file / image folder, FPS and per-stage timing, preprocessing primitives, the live loop with keys, and the comparison experiments.
+- **Accepted:**
+  - `ar_wordsearch/video.py`: `VideoSource`, `FpsMeter` (rolling + median), `StageTimer`.
+  - `ar_wordsearch/preprocess.py`: `downscale`, `denoise` (Gaussian / median / bilateral), `binarize` (Otsu / adaptive), `normalize_background`, `clahe`, `sharpness`, `psnr`, and the synthetic degradations (Gaussian noise, salt-and-pepper, motion blur, illumination gradient).
+  - `ar_wordsearch/app.py`: loop shell with FPS counter, keys `q`/`Esc`, `Space`, `s`, `d`, flags `--no-display`, `--max-frames`, `--report`.
+  - `experiments/exp_filters.py`, `exp_threshold.py`, `exp_snapshots.py` and first results in `results/filters.csv`, `results/threshold.csv`.
+- **Rejected / corrected:**
+  - Planned test "Otsu fails under an illumination gradient of 0.6" was wrong for a high-contrast sheet: black ink stays darker than shaded paper, so Otsu still works. The test now uses a weaker print (ink ≈ 102, paper ≈ 240) and gradient 0.75, where shaded paper really becomes darker than lit ink.
+  - First version of the FPS-meter test mixed one slow interval into the rolling window; window reduced to 3 intervals.
+- **Open:** letter-accuracy columns of the experiments stay empty until the reader (T3) exists; the scripts fill them automatically when re-run. Live snapshots must be captured by the team (`data/snapshots/README.md`).
