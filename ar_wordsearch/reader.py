@@ -1,0 +1,55 @@
+"""Letter reading by template matching (normalized cross-correlation)."""
+
+import numpy as np
+
+from .templates import TemplateSet, crop_glyph, extract_glyphs, smooth, unit_rows
+from .types import CellRead, GridLayout
+
+UNKNOWN = CellRead("?", 0.0, ())
+
+
+def ncc_scores(glyph: np.ndarray, templates: TemplateSet) -> np.ndarray:
+    """Normalized cross-correlation of one 32x32 glyph with every template.
+
+    Same value as cv2.matchTemplate(glyph, template, cv2.TM_CCOEFF_NORMED) for equal-size
+    images; here all templates are scored with a single matrix product."""
+    return templates.matrix @ unit_rows(glyph[None])[0]
+
+
+def _letter_scores(glyphs: np.ndarray, templates: TemplateSet) -> np.ndarray:
+    """(M, alphabet) best score of each glyph against each letter over all fonts."""
+    scores = unit_rows(glyphs) @ templates.matrix.T                     # (M, N)
+    out = np.full((len(glyphs), len(templates.alphabet)), -1.0, np.float32)
+    for k in range(len(templates.alphabet)):
+        out[:, k] = scores[:, templates.letter_index == k].max(axis=1)
+    return out
+
+
+def _read_glyphs(found: list, templates: TemplateSet) -> list[CellRead]:
+    """Turn extracted glyphs (or None) into reads: best three letters by NCC."""
+    reads: list[CellRead] = [UNKNOWN] * len(found)
+    where = [i for i, f in enumerate(found) if f is not None]
+    if not where:
+        return reads
+    glyphs = smooth(np.stack([crop_glyph(*found[i]) for i in where]))
+    scores = np.clip(_letter_scores(glyphs, templates), 0.0, 1.0)
+    top = np.argsort(-scores, axis=1)[:, :3]
+    for i, order, row in zip(where, top.tolist(), scores.tolist()):
+        candidates = tuple((templates.alphabet[k], row[k]) for k in order)
+        reads[i] = CellRead(candidates[0][0], candidates[0][1], candidates)
+    return reads
+
+
+def read_cell(cell_gray: np.ndarray, templates: TemplateSet) -> CellRead:
+    """Letter, confidence and best three candidates for one cell image."""
+    return _read_glyphs(extract_glyphs(cell_gray, 1, 1), templates)[0]
+
+
+def read_grid(warp_gray: np.ndarray, layout: GridLayout, templates: TemplateSet) -> list[list[CellRead]]:
+    """Read every cell of a warped grid."""
+    reads = _read_glyphs(extract_glyphs(warp_gray, layout.rows, layout.cols), templates)
+    return [reads[r * layout.cols:(r + 1) * layout.cols] for r in range(layout.rows)]
+
+
+def letters_of(reads: list[list[CellRead]]) -> list[str]:
+    return ["".join(cell.letter for cell in row) for row in reads]

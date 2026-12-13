@@ -13,3 +13,9 @@ QUAD_MAX_SIDE_RATIO = 3.0  # opposite sides may differ at most this much
 GRID_MIN_SCORE = 0.7       # periodicity score below this means "no grid" (sheet outline alone scores ~0.6)
 COUNT_MIN_CONTRAST = 0.5   # row/column count is trusted above this comb contrast
 CORNER_MAX_SHIFT = 6.0     # px a sub-pixel refinement may move a corner
+
+# ---- letter reading and search (T3) ----
+GLYPH_MIN_AREA = 0.015     # components smaller than this fraction of the cell are noise
+GLYPH_MIN_CONTRAST = 60    # gray range a cell needs before it can hold a letter
+LOW_CONF = 0.90            # a read below this confidence may be substituted in tolerant search
+LOW_MARGIN = 0.05          # ... or a read whose best two candidates are this close
