@@ -17,9 +17,8 @@ def parse_args(argv=None) -> argparse.Namespace:
 
 
 def main(argv=None) -> int:
-    args = parse_args(argv)
-    print(vars(args))
-    return 0
+    from .app import run
+    return run(parse_args(argv))
 
 
 if __name__ == "__main__":
