@@ -59,7 +59,7 @@ def extract_glyphs(gray: np.ndarray, rows: int, cols: int
                    ) -> list[tuple[np.ndarray, tuple[int, int, int, int]] | None]:
     """Separate the letter from the background in every cell of a top-down grid image.
 
-    One pass for the whole grid: flatten the lighting, Otsu threshold, connected components.
+    One pass for the whole grid: flatten the lighting, threshold, connected components.
     A component belongs to a cell only if it lies strictly inside it, so frame or cell-line
     remains (which cross cell borders) are dropped, and so is noise smaller than 1.5 % of a cell.
     The largest component of a cell is its letter; other sizeable ones are joined to it
@@ -69,11 +69,14 @@ def extract_glyphs(gray: np.ndarray, rows: int, cols: int
     ch, cw = h // rows, w // cols
     empty = [None] * (rows * cols)
     flat = pp.normalize_background(gray, int(max(ch, cw) * 0.8) | 1)
-    _, binary = cv2.threshold(flat, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    paper = cv2.mean(flat, mask=cv2.bitwise_not(binary))[0]
-    ink = cv2.mean(flat, mask=binary)[0]
+    _, otsu = cv2.threshold(flat, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    paper = cv2.mean(flat, mask=cv2.bitwise_not(otsu))[0]
+    ink = cv2.mean(flat, mask=otsu)[0]
     if paper - ink < config.GLYPH_MIN_CONTRAST:
         return empty
+    # Otsu cuts at about half way between paper and ink, which drops thin or blurred strokes
+    # (the foot of a serif L, the diagonals of W). Threshold closer to the paper instead.
+    _, binary = cv2.threshold(flat, paper - config.GLYPH_INK_LEVEL * (paper - ink), 255, cv2.THRESH_BINARY_INV)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
     x, y, bw, bh, area = (stats[:, i] for i in range(5))
     col, row = x // cw, y // ch
@@ -83,13 +86,16 @@ def extract_glyphs(gray: np.ndarray, rows: int, cols: int
     cell_of = row * cols + col
     largest = np.zeros(rows * cols, np.int64)
     np.maximum.at(largest, cell_of[inside], area[inside])
-    chosen = inside & (area >= 0.15 * largest[np.minimum(cell_of, rows * cols - 1)])
+    chosen = inside & (area >= config.GLYPH_JOIN_RATIO * largest[np.minimum(cell_of, rows * cols - 1)])
     if not chosen.any():
         return empty
     letters = np.where(chosen, 255, 0).astype(np.uint8)[labels]
-    # Soft mask: keep the gray shading of the stroke edges instead of a hard 0/255 mask.
-    # A hard mask throws away exactly the detail that separates R from P or Q from O in small cells.
-    scale = 255.0 / (paper - ink)
+    # Gray-level mask: keep the shading of the strokes instead of a hard 0/255 mask. A hard (or
+    # saturated) mask throws away exactly the detail that separates R from P, Q from O or M from W
+    # in small blurred cells. Scale by the darkest ink so that nothing clips; NCC ignores the gain.
+    hist = cv2.calcHist([flat], [0], None, [256], [0, 256]).ravel()
+    darkest = float(np.searchsorted(np.cumsum(hist), 0.002 * flat.size))
+    scale = 255.0 / max(paper - darkest, 1.0)
     soft = cv2.convertScaleAbs(flat, alpha=-scale, beta=paper * scale)
     # convertScaleAbs takes |x|: mask out pixels brighter than paper, and everything away from the letters
     keep = cv2.bitwise_and(cv2.dilate(letters, np.ones((3, 3), np.uint8)), cv2.compare(flat, paper, cv2.CMP_LT))

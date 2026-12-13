@@ -46,3 +46,19 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - Removing printed cell lines with a binary opening failed because thin lines break up after warping and thresholding. Replaced by a gray-level closing with 1×L kernels, which also catches faint lines.
   - Score threshold raised from 0.35 to 0.7: the sheet outline alone scores about 0.6, real grids 1.2–2.3.
   - A sheet with printed cell lines yields only the frame's outer contour; added `_inset_frame` to move the corners to the inner edge.
+
+## T3 — Letter recognition and word search
+
+- **Requested:** template-matching reader with connected-component glyph extraction, confidence and three candidates per cell; confusion-matrix evaluation and a second feature for look-alike letters; orientation by word count; exact and tolerant 8-direction search; still-image solver.
+- **Accepted:**
+  - `ar_wordsearch/templates.py` (`load_templates`, `extract_glyphs`, `crop_glyph`, `normalize_glyph`, `smooth`), `reader.py` (`ncc_scores`, `read_cell`, `read_grid`, `letters_of`), `features.py` (`count_holes`, `shape_features`, `decide`, `rerank`), `search.py` (`load_words`, `find_exact`, `find_tolerant`, `solve`), `orientation.py` (`choose_orientation`), `pipeline.py` (`solve_still`).
+  - `experiments/exp_confusion.py` and results; both example images are solved completely (8 words found, ROBOT missing, all letters correct).
+- **Rejected / corrected (each decided by a measurement, see `report/report.md`):**
+  - Binary glyph masks: R was read as P in 30 px cells. Replaced by gray-level masks; later also made unsaturated (0.889 → 0.901 accuracy).
+  - Per-cell thresholding and connected components (256 OpenCV calls per grid, about 80 ms). Replaced by one background normalization, one threshold and one component pass for the whole grid (about 30 ms).
+  - Lowering the ink threshold to keep thin strokes: accuracy fell to 0.853, reverted.
+  - Hole-count rule applied in both directions: created 56 new P→F errors under blur. Restricted to "a seen hole is evidence, a missing hole is not".
+  - The planned Q/O feature "ink in the lower-right corner" did not separate the letters over the 9 fonts (ranges overlap); replaced by top-bottom mirror asymmetry.
+  - An attempted `cv2.LUT` shortcut and a 256-channel blur call failed on this OpenCV build (channel limit 128); fixed.
+  - Planned 30 ms limit for reading a 16×16 grid relaxed to 60 ms in the test: reading takes 27–40 ms and runs only in the READ state.
+- **Known limits (reported, not hidden):** fonts without a relative among the templates (monospace, serif) read at 0.74–0.81 in the leave-one-font-out test under blur and noise; motion blur of 15 px makes reading impossible.

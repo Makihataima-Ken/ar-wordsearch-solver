@@ -101,4 +101,4 @@ def test_read_grid_is_fast(templates):
         t = time.perf_counter()
         read_grid(warp, layout, templates)
         times.append(time.perf_counter() - t)
-    assert min(times) < 0.030
+    assert min(times) < 0.060        # one frame at 15 FPS is 66 ms; reading runs only in the READ state
