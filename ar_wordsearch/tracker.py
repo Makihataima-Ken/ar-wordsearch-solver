@@ -9,9 +9,11 @@ from . import config
 from . import preprocess as pp
 
 _CRITERIA = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 30, 0.01)
-# Two optical-flow settings. A shallow pyramid looks only near each point: exact for small
-# motion and not disturbed by a hand covering another part of the sheet. A deep pyramid
-# follows fast motion, but its coarse levels see the whole sheet and fail under occlusion.
+# Two optical-flow settings. A deep pyramid follows fast motion: its coarse levels see the
+# whole sheet, so a regular grid cannot be mistaken for itself one cell further. Those coarse
+# levels fail when a hand covers part of the sheet; then a shallow pyramid, which looks only
+# near each point, is tried. The shallow setting must not go first: on a 9 px jump of a grid
+# with a 13 px pitch it locks onto the neighbouring cell and reports a confident wrong pose.
 _LK_NEAR = dict(winSize=(21, 21), maxLevel=1, criteria=_CRITERIA)
 _LK_FAR = dict(winSize=(21, 21), maxLevel=3, criteria=_CRITERIA)
 
@@ -45,6 +47,18 @@ class PoseTracker:
         self._corners = np.zeros((4, 2), np.float32)
         self._scale = 1.0
 
+    @property
+    def corners(self) -> np.ndarray:
+        """Last good grid corners in full-frame px."""
+        return self._corners
+
+    @property
+    def points(self) -> np.ndarray:
+        """Current positions of the followed points in full-frame px (for the debug view)."""
+        if self._cur_pts is None:
+            return np.zeros((0, 2), np.float32)
+        return self._cur_pts * self._scale
+
     def start(self, gray: np.ndarray, corners: np.ndarray) -> None:
         """Make this frame the key frame. `corners` are the grid corners in full-frame px."""
         small, self._scale = pp.downscale(gray, config.DETECT_WIDTH)
@@ -72,7 +86,7 @@ class PoseTracker:
             return failed
         small, _ = pp.downscale(gray, config.DETECT_WIDTH)
         best = None
-        for settings in (_LK_NEAR, _LK_FAR):
+        for settings in (_LK_FAR, _LK_NEAR):
             fit = self._flow_and_fit(small, settings)
             if fit is not None and (best is None or fit[3].sum() > best[3].sum()):
                 best = fit

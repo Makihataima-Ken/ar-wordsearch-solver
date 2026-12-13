@@ -74,3 +74,37 @@ State machine: SEARCH → LOCK → READ → TRACK, with LOST as the recovery sta
 - Smallest cell with every word right in every run: **13 px**; below that the first thing to fail is grid detection (the frame line becomes 1–2 px), not reading. Between 16 and 13 px single letters are misread but the tolerant search still places all words.
 - Largest tilt with every word right: **65°**. At 70° letters foreshorten to about 10 px and words are lost; at 75° the frame is no longer found.
 - These are synthetic values (clean print, no lens blur). The same script measures real captures: `python -m experiments.exp_limits --snapshots data/snapshots`. *(Live values to be added.)*
+
+## T5 — AR projection and integration (`results/projection.csv`, `results/tracking.json`)
+
+The highlights are drawn once on a flat top-down canvas (32 px per cell, one band with round ends per found word) and that canvas is warped into the frame with the current homography every frame, then blended at 45 % so the printed letters stay readable. Cells marked as covered are cut out of the canvas before warping, so a hand stays in front of the bands. All text (found count, one chip per word, state, FPS) is drawn in a bar on the same frame.
+
+### Projection accuracy (synthetic, true homography known; 7 rotations × 5 tilts)
+
+Mean distance at the four grid corners, in pixels of the 1280×720 frame:
+
+| | Mean | Median | Worst pose |
+|---|---|---|---|
+| Fresh detection | 0.31 | 0.31 | 0.38 |
+| Optical-flow tracker alone, after a 30-frame sweep to the pose | 5.50 | 5.94 | 16.52 |
+| Full pipeline, end of the same sweep | 0.52 | 0.34 | 1.46 |
+| Full pipeline, worst frame during the sweep | 2.40 | 2.45 | 5.01 |
+
+- Detection is accurate to a third of a pixel at every rotation and tilt up to 60°.
+- The tracker alone is not good enough: its error grows with the rotation covered (about 3 px after 60°, 9 px after 180°), because every frame adds a small flow error and new points are placed with the current, already slightly wrong pose.
+- The pipeline therefore corrects the pose with one detection whenever the corners have travelled 60 px (at most every 6 frames) and every 30 frames otherwise. With this the overlay stays within about 2.5 px during fast motion (cells are about 26 px) and returns to under 0.5 px when the sheet rests. The sweeps here are fast: up to 9° per frame.
+
+### Speed and detector load (240-frame synthetic videos, processing only, no camera and no window)
+
+| Video | Median per frame | 95th percentile | Median FPS | Frames with a full detection |
+|---|---|---|---|---|
+| Static, 10×10 | 14.7 ms | 25.2 ms | 68 | 4 % |
+| Moving, 10×10 | 14.1 ms | 36.2 ms | 71 | 6 % |
+| Moving, 12×12 | 10.2 ms | 29.6 ms | 98 | 6 % |
+
+Median time per stage: tracking 4–8 ms, occlusion mask + overlay 4 ms, status bar 0.6 ms; a detection costs 21–26 ms and a read 14–18 ms when they run. The slowest single frame (about 120 ms) is the first read, which tries the four orientations. The detector runs on 4–6 % of the frames (requirement: at most 20 %); of 240 frames, 229 are spent in TRACK. *(FPS with a real camera to be added: capture and display are not in these numbers.)*
+
+### Two faults found by the integration tests
+
+1. **Confident wrong pose on fast motion.** With the shallow optical-flow setting tried first, a sheet moving 18 px per frame was "tracked" 180 px away from its real place: the grid is periodic, and a point can match the same-looking corner one cell further. The inlier count and residual looked perfect. Fixed by trying the deep pyramid first (its coarse levels see the sheet outline) and adding a test for exactly this motion.
+2. **Drift invisible to the tracker's own checks** (table above), fixed by the travel-triggered correction.

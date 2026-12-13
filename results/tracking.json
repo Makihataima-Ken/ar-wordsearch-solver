@@ -1,0 +1,107 @@
+{
+  "static_10x10": {
+    "frames": 240,
+    "grid": "10x10",
+    "median_ms": 14.724999993632082,
+    "p95_ms": 25.147890004154704,
+    "max_ms": 120.09300000499934,
+    "median_fps": 67.9117148001668,
+    "full_detections": 9,
+    "full_detection_ratio": 0.0375,
+    "solves": 1,
+    "frames_per_state": {
+      "LOCK": 6,
+      "READ": 5,
+      "TRACK": 229
+    },
+    "stage_median_ms": {
+      "detect": 25.74,
+      "status": 0.62,
+      "track": 8.35,
+      "read": 14.52,
+      "solve": 0.65,
+      "overlay": 3.92
+    },
+    "words": {
+      "CAMERA": "found",
+      "PIXEL": "found",
+      "KERNEL": "found",
+      "FILTER": "found",
+      "CORNER": "found",
+      "VISION": "found",
+      "MATRIX": "found",
+      "EDGE": "found",
+      "ROBOT": "missing"
+    }
+  },
+  "moving_10x10": {
+    "frames": 240,
+    "grid": "10x10",
+    "median_ms": 14.121950000117067,
+    "p95_ms": 36.215879998780984,
+    "max_ms": 117.82390000007581,
+    "median_fps": 70.81175050129127,
+    "full_detections": 15,
+    "full_detection_ratio": 0.0625,
+    "solves": 1,
+    "frames_per_state": {
+      "LOCK": 6,
+      "READ": 5,
+      "TRACK": 229
+    },
+    "stage_median_ms": {
+      "detect": 24.34,
+      "status": 0.61,
+      "track": 7.17,
+      "read": 13.67,
+      "solve": 0.87,
+      "overlay": 4.16
+    },
+    "words": {
+      "CAMERA": "found",
+      "PIXEL": "found",
+      "KERNEL": "found",
+      "FILTER": "found",
+      "CORNER": "found",
+      "VISION": "found",
+      "MATRIX": "found",
+      "EDGE": "found",
+      "ROBOT": "missing"
+    }
+  },
+  "moving_12x12": {
+    "frames": 240,
+    "grid": "12x12",
+    "median_ms": 10.191800000029616,
+    "p95_ms": 29.5729149911494,
+    "max_ms": 125.00270000600722,
+    "median_fps": 98.11809493878354,
+    "full_detections": 15,
+    "full_detection_ratio": 0.0625,
+    "solves": 1,
+    "frames_per_state": {
+      "LOCK": 6,
+      "READ": 5,
+      "TRACK": 229
+    },
+    "stage_median_ms": {
+      "detect": 21.19,
+      "status": 0.57,
+      "track": 4.21,
+      "read": 17.61,
+      "solve": 0.83,
+      "overlay": 3.65
+    },
+    "words": {
+      "CAMERA": "found",
+      "PIXEL": "found",
+      "KERNEL": "found",
+      "FILTER": "found",
+      "CORNER": "found",
+      "VISION": "found",
+      "MATRIX": "found",
+      "EDGE": "found",
+      "ROBOT": "missing"
+    }
+  }
+}

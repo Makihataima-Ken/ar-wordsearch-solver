@@ -19,7 +19,7 @@ def test_run_on_image_folder_writes_report(tmp_path):
     n_images = len([p for p in EXAMPLES.iterdir() if p.suffix.lower() in (".png", ".jpg")])
     assert n_images == 4 and data["frames"] == 4
     assert data["median_fps"] > 0
-    assert {"capture", "process", "draw"} <= set(data["stage_ms"])
+    assert {"capture", "process"} <= set(data["stage_ms"])
 
 
 def test_max_frames_stops_early(tmp_path):

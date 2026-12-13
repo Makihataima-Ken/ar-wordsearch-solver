@@ -84,6 +84,18 @@ def test_corner_leaving_the_frame_fails():
     assert ok_until is not None
 
 
+def test_fast_motion_does_not_slip_by_one_grid_cell():
+    """A regular grid looks like itself one cell further; the tracker must not lock onto that."""
+    sheet, corners = render_sheet(EXAMPLE_1_ROWS)
+    gray, truth = gray_scene(sheet, corners, scale=0.8)
+    tracker = PoseTracker()
+    tracker.start(gray, truth)
+    for i in range(1, 25):
+        gray, truth = gray_scene(sheet, corners, scale=0.8, offset=(18 * i, 0))
+        result = tracker.update(gray)
+        assert result.ok and err(result.corners, truth) < 3.0, i
+
+
 def test_update_before_start_is_not_ok():
     result = PoseTracker().update(np.zeros((720, 1280), np.uint8))
     assert not result.ok

@@ -36,3 +36,11 @@ STEADY_MOVE_PX = 2.0       # mean corner motion per frame that still counts as "
 STEADY_FRAMES = 5
 VOTE_READS = 5             # reads combined by voting before the letters are trusted
 OCCLUSION_MIN_CORR = 0.4   # a cell correlating less than this with its reference is covered
+
+# ---- live pipeline (T5) ----
+VERIFY_EVERY = 30          # in TRACK: one full detection + one fresh read every this many frames
+VERIFY_MAX_SHIFT = 15.0    # px; a detection farther than this from the tracked corners is ignored
+VERIFY_REKEY_SHIFT = 1.5   # px; drift above this restarts the tracker from the detected corners
+SHEET_GONE_FRACTION = 0.85 # more "covered" cells than this means the sheet is not there any more
+VERIFY_TRAVEL_PX = 60.0    # in TRACK: also correct drift once the corners have travelled this far ...
+VERIFY_MIN_GAP = 6         # ... but never more often than every this many frames (detector load <= 1/6)

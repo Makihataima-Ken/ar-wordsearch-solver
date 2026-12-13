@@ -8,6 +8,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .pipeline import Pipeline
+from .search import load_words
+from .templates import load_templates
 from .video import FpsMeter, SourceError, StageTimer, VideoSource
 
 WINDOW = "AR Word Search"
@@ -28,43 +31,43 @@ def save_snapshot(frame: np.ndarray, directory: Path = SNAPSHOT_DIR) -> Path:
     return path
 
 
-def draw_hud(frame: np.ndarray, fps: float, stage_ms: dict[str, float], debug: bool) -> None:
-    """FPS counter (always) and per-stage times (debug) drawn on the frame itself."""
-    lines = [f"FPS {fps:4.1f}"]
-    if debug:
-        lines += [f"{name}: {ms:5.1f} ms" for name, ms in stage_ms.items()]
-    for i, text in enumerate(lines):
-        org = (10, 28 + 24 * i)
-        cv2.putText(frame, text, org, cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 4, cv2.LINE_AA)
-        cv2.putText(frame, text, org, cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 1, cv2.LINE_AA)
-
-
 def run(args) -> int:
+    try:
+        words = load_words(args.words)
+    except OSError as exc:
+        print(f"error: cannot read words file {args.words}: {exc.strerror or exc}", file=sys.stderr)
+        return 2
+    if not words:
+        print(f"error: words file {args.words} contains no words", file=sys.stderr)
+        return 2
     try:
         source = VideoSource(args.source)
     except SourceError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    pipeline = Pipeline(words, load_templates(), debug=args.debug)
+    stills = source.kind == "images"                       # unrelated images: solve each one completely
     fps, timer = FpsMeter(), StageTimer()
-    frames, paused, debug = 0, False, args.debug
+    frames, paused = 0, False
     raw = shown = None
-    delay = 700 if source.kind == "images" else 1          # let still images stay visible
+    delay = 1500 if stills else 1                          # let still images stay visible
     with source:
         while True:
             if not paused or shown is None:
                 with timer.stage("capture"):
                     ok, raw = source.read()
+                    if ok and args.mirror:
+                        raw = cv2.flip(raw, 1)             # the camera delivers a mirror image: undo it first
                 if not ok:
                     break
                 frames += 1
                 fps.tick()
                 with timer.stage("process"):
-                    shown = raw.copy()                     # pipeline output goes here (T5)
-                with timer.stage("draw"):
-                    draw_hud(shown, fps.fps, timer.last_ms, debug)
+                    shown = pipeline.process_still(raw, fps.fps) if stills else pipeline.process(raw, fps.fps)
             if not args.no_display:
-                cv2.imshow(WINDOW, shown)
+                with timer.stage("draw"):
+                    cv2.imshow(WINDOW, shown)
                 key = cv2.waitKey(delay) & 0xFF
                 if key in (ord("q"), KEY_ESC):
                     break
@@ -73,12 +76,19 @@ def run(args) -> int:
                 elif key == ord("s"):
                     print(f"snapshot saved: {save_snapshot(raw)}")
                 elif key == ord("d"):
-                    debug = not debug
+                    pipeline.debug = not pipeline.debug
+                elif key == ord("r"):
+                    pipeline.reset()
             if args.max_frames and frames >= args.max_frames:
                 break
     if not args.no_display:
         cv2.destroyAllWindows()
     if args.report:
-        report = {"frames": frames, "median_fps": fps.median_fps, "stage_ms": timer.summary()}
+        stats = pipeline.stats
+        report = {"frames": frames, "median_fps": fps.median_fps,
+                  "full_detection_ratio": stats["full_detections"] / max(frames, 1),
+                  "final_state": pipeline.state.name,
+                  "words": {r.word: r.status for r in pipeline.results},
+                  "stage_ms": timer.summary(), "pipeline_stage_ms": stats["stage_ms"]}
         Path(args.report).write_text(json.dumps(report, indent=2))
     return 0

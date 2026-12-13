@@ -73,3 +73,15 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - Corner smoother with a fixed weight and an 8 px snap (planned): a fixed weight strong enough to halve jitter lags several pixels behind slow motion. Replaced by an adaptive weight.
   - First version of the limits experiment labelled cell sizes wrongly (the scene scale is not pixels per sheet pixel) and compared words against an empty ground truth. Both found by checking the output (100 % letters but "1/9 words"; measured cell 13 px in a row labelled 24) and fixed before any number went into the report.
 - **Not done here:** `experiments/exp_tracking.py` needs the live pipeline and is written with T5.4.
+
+## T5 — AR projection and integration
+
+- **Requested:** highlight canvas and its projection onto the frame, status bar, the live per-frame pipeline over the five states, application integration (`--mirror`, reset key, report), projection and tracking experiments.
+- **Accepted:** `overlay.py` (`render_canvas`, `CanvasCache`, `mask_occluded`, `project_overlay`, `reprojection_error`, `draw_status_bar`), `pipeline.py` (`Pipeline.process`, `process_still`, `reset`), final `app.py`, `experiments/exp_tracking.py`, `experiments/exp_projection.py`, tests.
+- **Rejected / corrected:**
+  - Tracker order "shallow optical flow first" (written in T4): on a sheet moving 18 px per frame it locked onto the neighbouring grid cell and reported a valid pose 180 px away from the sheet. Found by the "sheet slides out of view" pipeline test, which never reached LOST. Order reversed (deep first, shallow only when the deep one fails), regression test added.
+  - Bare optical-flow tracking between the 30-frame checks: the projection experiment showed up to 9 px (once 16 px) of drift after a large rotation. Added a drift correction triggered by distance travelled (one detection per 60 px of corner travel, at most every 6 frames).
+  - Blending the overlay over the whole bounding rectangle: 16 ms. Restricted to highlighted pixels: under 8 ms.
+  - A test of mine expected a crossing cell to keep the first word's color; the later word is drawn over it. The test was wrong and was changed to check only cells that belong to one word.
+  - The image-folder source cannot go through the live states (each image is unrelated to the previous one); added `process_still`.
+- **Not verified by AI:** the live camera run. The command, keys and FPS on a real webcam are for the team to check.
