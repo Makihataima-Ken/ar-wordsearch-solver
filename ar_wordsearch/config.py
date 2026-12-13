@@ -22,3 +22,17 @@ LOW_CONF = 0.90            # a read below this confidence may be substituted in 
 LOW_MARGIN = 0.05          # ... or a read whose best two candidates are this close
 GLYPH_JOIN_RATIO = 0.15    # other components of a cell at least this large (vs the largest) join the letter
 RERANK_MARGIN = 0.06       # top-two score gap under which the shape features may swap them
+
+# ---- tracking and stability (T4) ----
+LOST_MAX_FRAMES = 10       # frames in LOST before giving up and searching again
+TRACK_MAX_POINTS = 300     # feature points followed by optical flow
+TRACK_MIN_POINTS = 150     # replenish below this
+TRACK_MIN_INLIERS = 40     # RANSAC inliers needed for a valid pose
+TRACK_MIN_INLIER_RATIO = 0.5
+TRACK_MAX_REPROJ = 2.0     # px (detection scale), median inlier residual
+SHARP_MIN = 40.0           # absolute floor for the sharpness of a readable frame
+SHARP_RELATIVE = 0.6       # ... and at least this fraction of the best sharpness seen for the sheet
+STEADY_MOVE_PX = 2.0       # mean corner motion per frame that still counts as "holding still"
+STEADY_FRAMES = 5
+VOTE_READS = 5             # reads combined by voting before the letters are trusted
+OCCLUSION_MIN_CORR = 0.4   # a cell correlating less than this with its reference is covered

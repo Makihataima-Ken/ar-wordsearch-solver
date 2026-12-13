@@ -46,3 +46,31 @@ By held-out font (with features): Verdana 0.991, Tahoma 0.990, Arial 0.975, Aria
 Design decisions confirmed by measurement:
 - Gray-level, unsaturated glyph masks instead of binary masks: 0.889 → 0.901. A binary mask loses the shading that separates R from P and M from W in small cells.
 - Lowering the ink threshold to keep thin strokes made things worse (0.901 → 0.853): glyphs grow fat and bounding boxes unstable.
+
+## T4 — Tracking and robustness (`results/limits.csv`)
+
+State machine: SEARCH → LOCK → READ → TRACK, with LOST as the recovery state (`ar_wordsearch/state_machine.py`, one pure function, one test per transition).
+
+- **Pose between detections:** corner features on the sheet are followed with Lucas-Kanade optical flow (forward-backward check, 1 px), and a homography key frame → current frame is fitted with RANSAC. The grid corners come from that homography, so the detector does not run while tracking. One update takes about 11 ms.
+- **Occlusion and the pose:** points on a hand do not move with the sheet; RANSAC rejects them. A measured problem: with a deep image pyramid (3 levels) a dark object over 25 % of the grid left only 11 of 117 points valid, because the coarse levels see the whole sheet. With a shallow pyramid (1 level) 72 stayed valid, but fast motion (40 px per frame) then failed. The tracker tries the shallow setting first and the deep one only when the first does not give enough inliers.
+- **Jitter:** exponential smoothing of the corners with an adaptive weight (strong below 1.5 px of change, none above 3.5 px). On ±1 px corner noise the standard deviation drops by more than half; at 2 px per frame of steady motion the lag stays under 2.5 px.
+- **When to read:** only after 5 consecutive frames with corner motion under 2 px and sharpness (variance of the Laplacian inside the grid) above 60 % of the best value seen for the sheet. Five reads are combined by summing candidate scores per cell.
+- **Covered cells:** each cell of a 16 px/cell top-down view is correlated with the same cell at reading time. Correlation ignores brightness and contrast, so a −40 gray-level change or a soft shadow flags under 5 % of cells, while a hand-colored blob over 25 % of the grid flags exactly those cells after 2 frames. (The planned measure, mean absolute difference, was replaced: it cannot tell a shadow from a hand.)
+
+### Limits of the still-image solver (synthetic, 3 sheets × 3 fonts, 9 words each)
+
+| Cell size in the frame (frontal) | 40–16 px | 14 px | 13 px | 12 px | 11 px | 10 px | 9 px | 8 px |
+|---|---|---|---|---|---|---|---|---|
+| Grid found (of 3) | 3 | 3 | 3 | 2 | 3 | 2 | 1 | 1 |
+| Letter accuracy | 1.000 | 0.987 | 0.957 | 0.660 | 0.973 | 0.610 | 0.294 | 0.241 |
+| Words right (of 27) | 27 | 27 | 27 | 18 | 27 | 16 | 9 | 6 |
+
+| Tilt (cell 30 px before tilt) | 0–55° | 60° | 65° | 70° | 75° |
+|---|---|---|---|---|---|
+| Grid found (of 3) | 3 | 3 | 3 | 3 | 1 |
+| Letter accuracy | 1.000 | 0.997 | 0.993 | 0.942 | 0.267 |
+| Words right (of 27) | 27 | 27 | 27 | 24 | 4 |
+
+- Smallest cell with every word right in every run: **13 px**; below that the first thing to fail is grid detection (the frame line becomes 1–2 px), not reading. Between 16 and 13 px single letters are misread but the tolerant search still places all words.
+- Largest tilt with every word right: **65°**. At 70° letters foreshorten to about 10 px and words are lost; at 75° the frame is no longer found.
+- These are synthetic values (clean print, no lens blur). The same script measures real captures: `python -m experiments.exp_limits --snapshots data/snapshots`. *(Live values to be added.)*

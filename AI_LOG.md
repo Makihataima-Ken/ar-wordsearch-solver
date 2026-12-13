@@ -62,3 +62,14 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - An attempted `cv2.LUT` shortcut and a 256-channel blur call failed on this OpenCV build (channel limit 128); fixed.
   - Planned 30 ms limit for reading a 16×16 grid relaxed to 60 ms in the test: reading takes 27–40 ms and runs only in the READ state.
 - **Known limits (reported, not hidden):** fonts without a relative among the templates (monospace, serif) read at 0.74–0.81 in the leave-one-font-out test under blur and noise; motion blur of 15 px makes reading impossible.
+
+## T4 — Tracking and robustness
+
+- **Requested:** explicit state machine; pose tracking between detections; corner smoothing; a gate that allows reading only from still, sharp frames; voting over several reads; detection of a replaced sheet; a per-cell occlusion mask; an experiment for the smallest cell size and largest tilt.
+- **Accepted:** `state_machine.py` (`State`, `Signals`, `next_state`), `tracker.py` (`PoseTracker`, `CornerSmoother`, `TrackResult`), `stability.py` (`SteadyGate`, `LetterVoter`, `sheet_changed`), `occlusion.py` (`OcclusionMask`), `experiments/exp_limits.py`, and their tests.
+- **Rejected / corrected:**
+  - Optical flow with a 3-level pyramid only: lost the sheet when a quarter of the grid was covered (11 of 117 points left). Replaced by shallow-first, deep-second flow after measuring both.
+  - Occlusion by mean absolute gray difference (the planned measure): replaced by per-cell correlation before it was built, because the brightness and shadow tests require invariance to lighting.
+  - Corner smoother with a fixed weight and an 8 px snap (planned): a fixed weight strong enough to halve jitter lags several pixels behind slow motion. Replaced by an adaptive weight.
+  - First version of the limits experiment labelled cell sizes wrongly (the scene scale is not pixels per sheet pixel) and compared words against an empty ground truth. Both found by checking the output (100 % letters but "1/9 words"; measured cell 13 px in a row labelled 24) and fixed before any number went into the report.
+- **Not done here:** `experiments/exp_tracking.py` needs the live pipeline and is written with T5.4.
