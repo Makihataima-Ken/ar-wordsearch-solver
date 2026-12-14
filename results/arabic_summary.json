@@ -1,0 +1,116 @@
+{
+  "whole_letter_ncc": {
+    "accuracy": 0.7019841269841269,
+    "cells": 10080,
+    "errors": 3004,
+    "by_condition": {
+      "tilt0_blur+noise": 0.6625,
+      "tilt0_clean": 0.9107142857142857,
+      "tilt0_motion+noise": 0.5946428571428571,
+      "tilt25_blur+noise": 0.6508928571428572,
+      "tilt25_clean": 0.9133928571428571,
+      "tilt25_motion+noise": 0.5910714285714286,
+      "tilt45_blur+noise": 0.5669642857142857,
+      "tilt45_clean": 0.9017857142857143,
+      "tilt45_motion+noise": 0.5258928571428572
+    },
+    "by_held_out_font": {
+      "arialbd.ttf": 0.7468253968253968,
+      "tahomabd.ttf": 0.42063492063492064,
+      "timesbd.ttf": 0.8,
+      "segoeuib.ttf": 0.7341269841269841,
+      "calibrib.ttf": 0.8103174603174603,
+      "courbd.ttf": 0.6047619047619047,
+      "majallab.ttf": 0.7968253968253968,
+      "simpbdo.ttf": 0.7023809523809523
+    },
+    "error_kinds": {
+      "body error": 2376,
+      "dot error (same body)": 628,
+      "lost dots, blur+noise": 188,
+      "lost dots, clean": 100,
+      "lost dots, motion+noise": 176
+    },
+    "top_confusions": [
+      "dal->heh: 182",
+      "tha->ta: 154",
+      "sin->sad: 131",
+      "shin->dad: 126",
+      "lam->ra: 106",
+      "jim->heh: 106",
+      "zah->tah: 96",
+      "zah->heh: 87",
+      "nun->heh: 83",
+      "ha->heh: 80",
+      "ra->zay: 68",
+      "qaf->ra: 68",
+      "zay->ra: 66",
+      "ain->kha: 61",
+      "tha->dal: 58"
+    ]
+  },
+  "two_step_body_and_dots": {
+    "accuracy": 0.7109126984126984,
+    "cells": 10080,
+    "errors": 2914,
+    "by_condition": {
+      "tilt0_blur+noise": 0.675,
+      "tilt0_clean": 0.9473214285714285,
+      "tilt0_motion+noise": 0.5866071428571429,
+      "tilt25_blur+noise": 0.6669642857142857,
+      "tilt25_clean": 0.9482142857142857,
+      "tilt25_motion+noise": 0.5732142857142857,
+      "tilt45_blur+noise": 0.5785714285714286,
+      "tilt45_clean": 0.9276785714285715,
+      "tilt45_motion+noise": 0.49464285714285716
+    },
+    "by_held_out_font": {
+      "arialbd.ttf": 0.7158730158730159,
+      "tahomabd.ttf": 0.43492063492063493,
+      "timesbd.ttf": 0.7793650793650794,
+      "segoeuib.ttf": 0.7507936507936508,
+      "calibrib.ttf": 0.8253968253968254,
+      "courbd.ttf": 0.6722222222222223,
+      "majallab.ttf": 0.8119047619047619,
+      "simpbdo.ttf": 0.6968253968253968
+    },
+    "error_kinds": {
+      "body error": 2446,
+      "dot error (same body)": 468,
+      "lost dots, blur+noise": 122,
+      "lost dots, clean": 25,
+      "lost dots, motion+noise": 145
+    },
+    "top_confusions": [
+      "dal->heh: 182",
+      "sin->sad: 131",
+      "shin->dad: 129",
+      "jim->heh: 106",
+      "lam->ra: 102",
+      "zah->heh: 87",
+      "nun->fa: 83",
+      "zah->tah: 82",
+      "ha->heh: 80",
+      "ra->zay: 68",
+      "qaf->ra: 68",
+      "ain->kha: 60",
+      "tha->ta: 56",
+      "kaf->dal: 51",
+      "dhal->zay: 51"
+    ]
+  },
+  "english_same_protocol": {
+    "accuracy": 0.904653371320038,
+    "by_condition": {
+      "tilt0_blur+noise": 0.9290598290598291,
+      "tilt0_clean": 0.9846153846153847,
+      "tilt0_motion+noise": 0.8632478632478633,
+      "tilt25_blur+noise": 0.9085470085470085,
+      "tilt25_clean": 0.9803418803418803,
+      "tilt25_motion+noise": 0.8547008547008547,
+      "tilt45_blur+noise": 0.8572649572649572,
+      "tilt45_clean": 0.9743589743589743,
+      "tilt45_motion+noise": 0.7897435897435897
+    }
+  }
+}

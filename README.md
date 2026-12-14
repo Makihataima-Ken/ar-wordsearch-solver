@@ -1,0 +1,96 @@
+# Real-Time AR Word Search Solver
+
+Classical computer vision only (OpenCV + NumPy, no learned model, no OCR engine). Show a printed word-search sheet to the camera: the program finds the grid, reads the letters, searches the listed words and draws them on the live video, attached to the paper.
+
+![Example output](results/examples/example_2_solved.jpg)
+
+## Install and run
+
+```
+pip install -r requirements.txt
+python -m ar_wordsearch --source 0 --words words.txt
+```
+
+Developed and tested with Python 3.14, NumPy 2.5.5 and opencv-python 5.1.0.95 on Windows 11.
+
+| Option | Meaning |
+|---|---|
+| `--source` | camera index (`0`), a video file, or a folder of images (each image is solved on its own) |
+| `--words` | text file, one word per line |
+| `--lang en\|ar` | alphabet on the sheet: `en` = A–Z (default), `ar` = the 28 Arabic letters |
+| `--free-path` | words may bend at every letter (8 neighbors, no cell twice) |
+| `--mirror` | the camera delivers a mirror image: flip every frame before processing |
+| `--debug` | start with the debug view on |
+| `--report PATH` | write a JSON report at exit (median FPS, time per stage, detector ratio, word results) |
+| `--max-frames N`, `--no-display` | for measurements and tests |
+
+Keys in the window: `q` / `Esc` quit, `Space` pause, `s` save the raw frame to `data/snapshots/`, `d` debug view, `r` forget the sheet and search again, `n` next path of each word (with `--free-path`).
+
+Try it without a camera: `python -m ar_wordsearch --source data/examples --words data/examples/words.txt`
+
+Arabic sheet: `python -m ar_wordsearch --source data/examples_ar --words data/examples_ar/words.txt --lang ar` (details and limits in `report/b1_arabic.md`).
+
+Free-path sheet: `python -m ar_wordsearch --source data/examples_path --words data/examples_path/words.txt --free-path` (details in `report/b2_free_path.md`).
+
+A missing or empty words file ends the program with exit code 2 and a one-line message.
+
+## What is on screen
+
+- A colored band over every found word, drawn in the plane of the paper. A hand over the sheet stays in front of the bands.
+- Bottom bar: `FOUND n/m`, one chip per word (filled = found, outlined with `?` = found with a doubtful letter, gray = not on the sheet), the system state and FPS.
+- States: `SEARCH` (looking for a grid), `LOCK` (grid seen, waiting until it is still and sharp), `READ` (reading letters over several frames), `TRACK` (following the sheet), `LOST` (trying to get it back).
+
+Hold the sheet still for about half a second after it appears: letters are read only from still, sharp frames.
+
+## Modules
+
+| File in `ar_wordsearch/` | Task | Content |
+|---|---|---|
+| `video.py`, `preprocess.py` | T1 | frame source (camera, video, image folder), FPS and stage timing, gray conversion, thresholds, background normalization, sharpness |
+| `grid_detect.py`, `grid_layout.py` | T2 | frame detection among contour quadrilaterals, sub-pixel corners, warp, rows and columns, cell map |
+| `glyphs.py`, `templates.py`, `reader.py`, `features.py` | T3 | glyph extraction and normalization, template matching (NCC), shape features for look-alike letters |
+| `search.py`, `orientation.py` | T3 | exact and tolerant search in 8 directions, choice of the sheet orientation |
+| `state_machine.py`, `tracker.py`, `stability.py`, `occlusion.py` | T4 | states, optical-flow pose tracking, steadiness gate, voting over reads, covered-cell mask |
+| `overlay.py`, `pipeline.py`, `app.py` | T5 | highlight canvas and projection, status bar, per-frame pipeline, window and keys |
+| `arabic.py`, `data/templates_ar.npz` | B1 | Arabic letters: body and dot separation, two-step classification |
+| `path_search.py` | B2 | free-path words: trie and backtracking search |
+| `scratch/` | T6 | NumPy-only homography (DLT, RANSAC), warp, NCC, morphology, connected components; not used by the app |
+| `config.py`, `types.py` | all | constants and shared data classes |
+| `data/templates.npz` | T3 | letter templates, A–Z in 9 fonts, 32×32 |
+
+## Letter templates
+
+`ar_wordsearch/data/templates.npz` (and `templates_ar.npz` for Arabic) is generated once, offline, by `python -m tools.make_templates`. The glyph outlines are read from the Windows TrueType font files by our own parser and rasterizer (`tools/ttf.py`, using only NumPy and `cv2.fillPoly`); no font or text-rendering library is involved. The file is part of the repository, so running the program does not need the fonts. The tests render synthetic sheets with the same parser and therefore need the Windows fonts.
+
+## Tests
+
+```
+pip install pytest
+python -m pytest -q
+```
+
+(or `uv sync` and `uv run pytest -q`). About 490 tests, two and a half minutes. Sheets and camera scenes are synthetic with a known homography (`tests/synth.py`), so corner positions, letters and word positions are checked against exact ground truth.
+
+## Experiments
+
+Run with `python -m experiments.<name>`; output goes to `results/`.
+
+| Script | Output | Question |
+|---|---|---|
+| `exp_filters` | `filters.csv` | which denoising filter helps reading (PSNR and letter accuracy) |
+| `exp_threshold` | `threshold.csv` | thresholding under uneven lighting |
+| `exp_confusion` | `confusion.csv`, `confusion_summary.json`, `errors/` | letter accuracy per font and condition, confusion matrix, images of misread cells |
+| `exp_limits` | `limits.csv` | smallest cell size and largest tilt (add `--snapshots data/snapshots` for real captures) |
+| `exp_projection` | `projection.csv` | overlay error in pixels: detector, tracker alone, full pipeline |
+| `exp_tracking` | `tracking.json` | time per frame and per stage, share of frames with a full detection |
+| `exp_examples` | `examples.json`, `examples/*_solved.jpg` | result on the two example sheets |
+| `exp_arabic` | `confusion_ar.csv`, `arabic_summary.json`, `arabic_cell_size.csv` | Arabic reader against whole-letter matching and against English; cell size at which dots survive |
+| `exp_path_search` | `path_search.json` | time of the free-path search, paths per word |
+| `exp_scratch` | `scratch.csv` | from-scratch algorithms (`ar_wordsearch/scratch/`) against OpenCV; answers in `report/t6_answers.md` |
+| `exp_snapshots` | `snapshots.json` | reading accuracy on live snapshots (see `data/snapshots/README.md`) |
+
+## Documents
+
+- `report/report.md`: technical report with methods, measurements and limits.
+- `AI_LOG.md`: use of AI assistance per task (requested, accepted, rejected).
+- `docs/superpowers/plans/2026-12-13-ar-wordsearch-solver.md`: implementation plan.

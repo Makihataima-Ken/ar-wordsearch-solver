@@ -1,0 +1,52 @@
+"""Tunable constants. Starting values; experiments record the final ones."""
+
+FRAME_MAX_SIDE = 1280      # frames larger than this are downscaled
+DETECT_WIDTH = 640         # grid detection runs on a copy this wide
+CELL_PX = 64               # warp resolution per cell for letter reading
+GLYPH_SIZE = 32            # normalized glyph image side
+GLYPH_INNER = 28           # longer side of the glyph inside the image
+GRID_MIN, GRID_MAX = 8, 16 # allowed rows / cols
+
+# ---- grid detection (T2) ----
+QUAD_MIN_AREA = 0.01       # candidate area as a fraction of the image
+QUAD_MAX_SIDE_RATIO = 3.0  # opposite sides may differ at most this much
+GRID_MIN_SCORE = 0.7       # periodicity score below this means "no grid" (sheet outline alone scores ~0.6)
+COUNT_MIN_CONTRAST = 0.5   # row/column count is trusted above this comb contrast
+CORNER_MAX_SHIFT = 6.0     # px a sub-pixel refinement may move a corner
+
+# ---- letter reading and search (T3) ----
+GLYPH_MIN_AREA = 0.015     # components smaller than this fraction of the cell are noise
+GLYPH_INK_LEVEL = 0.5      # a pixel is ink when it is this fraction of the way from paper to ink
+GLYPH_MIN_CONTRAST = 60    # gray range a cell needs before it can hold a letter
+LOW_CONF = 0.90            # a read below this confidence may be substituted in tolerant search
+LOW_MARGIN = 0.05          # ... or a read whose best two candidates are this close
+GLYPH_JOIN_RATIO = 0.15    # other components of a cell at least this large (vs the largest) join the letter
+RERANK_MARGIN = 0.06       # top-two score gap under which the shape features may swap them
+
+# ---- tracking and stability (T4) ----
+LOST_MAX_FRAMES = 10       # frames in LOST before giving up and searching again
+TRACK_MAX_POINTS = 300     # feature points followed by optical flow
+TRACK_MIN_POINTS = 150     # replenish below this
+TRACK_MIN_INLIERS = 40     # RANSAC inliers needed for a valid pose
+TRACK_MIN_INLIER_RATIO = 0.5
+TRACK_MAX_REPROJ = 2.0     # px (detection scale), median inlier residual
+SHARP_MIN = 40.0           # absolute floor for the sharpness of a readable frame
+SHARP_RELATIVE = 0.6       # ... and at least this fraction of the best sharpness seen for the sheet
+STEADY_MOVE_PX = 2.0       # mean corner motion per frame that still counts as "holding still"
+STEADY_FRAMES = 5
+VOTE_READS = 5             # reads combined by voting before the letters are trusted
+OCCLUSION_MIN_CORR = 0.4   # a cell correlating less than this with its reference is covered
+
+# ---- live pipeline (T5) ----
+VERIFY_EVERY = 30          # in TRACK: one full detection + one fresh read every this many frames
+VERIFY_MAX_SHIFT = 15.0    # px; a detection farther than this from the tracked corners is ignored
+VERIFY_REKEY_SHIFT = 1.5   # px; drift above this restarts the tracker from the detected corners
+SHEET_GONE_FRACTION = 0.85 # more "covered" cells than this means the sheet is not there any more
+VERIFY_TRAVEL_PX = 60.0    # in TRACK: also correct drift once the corners have travelled this far ...
+VERIFY_MIN_GAP = 6         # ... but never more often than every this many frames (detector load <= 1/6)
+
+# ---- Arabic letters (B1) ----
+ARABIC_MARK_MIN_AREA = 0.0015  # a dot must cover at least this fraction of the cell (6 px in a 64 px cell)
+ARABIC_ABOVE_SPLIT = 0.40      # a mark is "above" when its center lies in the top 40 % of the body's box or higher
+ARABIC_RATIO_WEIGHT = 0.25     # score lost when the dot ink (relative to the body) does not fit the template at all
+ARABIC_COUNT_WEIGHT = 0.15     # score lost when the dot counts differ above and below
