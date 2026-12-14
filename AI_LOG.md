@@ -94,3 +94,12 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - The T4 report notes still described the optical-flow order "shallow first", which T5 had reversed; the report now describes the final order.
   - A first draft of the T2 section said "Otsu threshold" for the detector; the code uses an adaptive threshold. Corrected after checking `detect_grid`.
 - **Left to the team (cannot be done by the assistant):** live-camera measurements (FPS, snapshots with ground truth, live limits), the demonstration video, the member-contributions section and the PDF export of the report. The report lists these in section 8 and does not claim values for them.
+
+## T6 — Core vision algorithms from scratch
+
+- **Requested:** NumPy-only versions of homography estimation (normalized DLT, RANSAC), perspective warp with bilinear interpolation, normalized cross-correlation, morphology and connected components; tests against OpenCV on project images; a comparison experiment and written answers.
+- **Accepted:** `ar_wordsearch/scratch/` (`homography.py`, `warp.py`, `ncc.py`, `morphology.py`, `components.py`), `tests/test_scratch_*.py`, `tests/scratch_data.py`, `experiments/exp_scratch.py` → `results/scratch.csv`, `report/t6_answers.md`.
+- **Rejected / corrected:**
+  - First warp version masked out-of-image neighbors with four boolean arrays: 113 ms for 768×768, too close to the 100 ms limit. Replaced by padding the input with one ring of zeros and flat indexing: 67 ms, same output.
+  - Connected components pixel by pixel in Python would take about a second per warp. The two-pass union-find algorithm is applied to runs of pixels instead (same algorithm, about 16 ms).
+- **Honest note:** the results match OpenCV to rounding, but the code is 10–130 times slower, so the application keeps using OpenCV.

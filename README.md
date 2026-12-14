@@ -46,6 +46,7 @@ Hold the sheet still for about half a second after it appears: letters are read 
 | `search.py`, `orientation.py` | T3 | exact and tolerant search in 8 directions, choice of the sheet orientation |
 | `state_machine.py`, `tracker.py`, `stability.py`, `occlusion.py` | T4 | states, optical-flow pose tracking, steadiness gate, voting over reads, covered-cell mask |
 | `overlay.py`, `pipeline.py`, `app.py` | T5 | highlight canvas and projection, status bar, per-frame pipeline, window and keys |
+| `scratch/` | T6 | NumPy-only homography (DLT, RANSAC), warp, NCC, morphology, connected components; not used by the app |
 | `config.py`, `types.py` | all | constants and shared data classes |
 | `data/templates.npz` | T3 | letter templates, A–Z in 9 fonts, 32×32 |
 
@@ -75,6 +76,7 @@ Run with `python -m experiments.<name>`; output goes to `results/`.
 | `exp_projection` | `projection.csv` | overlay error in pixels: detector, tracker alone, full pipeline |
 | `exp_tracking` | `tracking.json` | time per frame and per stage, share of frames with a full detection |
 | `exp_examples` | `examples.json`, `examples/*_solved.jpg` | result on the two example sheets |
+| `exp_scratch` | `scratch.csv` | from-scratch algorithms (`ar_wordsearch/scratch/`) against OpenCV; answers in `report/t6_answers.md` |
 | `exp_snapshots` | `snapshots.json` | reading accuracy on live snapshots (see `data/snapshots/README.md`) |
 
 ## Documents
