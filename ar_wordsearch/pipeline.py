@@ -299,17 +299,26 @@ class Pipeline:
                 if shift > config.VERIFY_REKEY_SHIFT:
                     self._tracker.start(gray, aligned)
         if check_letters and self._different_sheet(gray, corners):
-            return Signals(sheet_changed=True)
+            return Signals(sheet_changed=True)             # also when the stored read has become stale
         return None
 
     def _different_sheet(self, gray: np.ndarray, corners: np.ndarray) -> bool:
+        """True when the sheet must be read again: other letters than the stored ones, or cells
+        counted as covered that are in fact clearly readable now."""
         if not self._gate.is_sharp(self._sharpness(gray, corners)):
             return False
         layout = make_layout(corners, self._rows, self._cols)
         with self.timer.stage("read"):
             fresh = read_grid(warp_grid(gray, layout), layout, self.templates)
-        occluded = self._occlusion._mask if self._occlusion is not None else np.zeros((self._rows, self._cols), bool)
-        return sheet_changed(self.letters, fresh, occluded)
+        occluded = self._occlusion.mask if self._occlusion is not None else np.zeros((self._rows, self._cols), bool)
+        if sheet_changed(self.letters, fresh, occluded):
+            return True
+        # A hand that was on the sheet while it was read is part of the occlusion reference:
+        # once it leaves, those cells differ from the reference for ever and would stay "covered"
+        # with their wrong letters. Covered cells cannot be read; if most of them can, read again.
+        covered = [fresh[r][c] for r, c in zip(*np.nonzero(occluded))]
+        clear = sum(cell.confidence >= config.LOW_CONF for cell in covered)
+        return len(covered) >= 2 and clear > 0.5 * len(covered)
 
     def _lost_step(self, frame_bgr, gray, out) -> Signals:
         self._lost += 1

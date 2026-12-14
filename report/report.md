@@ -36,6 +36,7 @@ Five synthetic scenes (grids 8–16, tilt 0–32°, cells about 30 px). Each cel
 - The pipeline applies no denoising filter. Correlation over 1024 pixels already averages noise out, and the filters cost 0.2–6 ms.
 - No filter repairs motion blur, so the system must not read blurred frames (sharpness gate, section 5).
 - Lighting: the background is normalized by a large gray-level closing, then one global threshold is used. With a linear illumination gradient up to strength 0.6 accuracy stays at 0.999. At 0.9 (the dark side keeps 10 % of the light) it falls to 0.40, because the frame is no longer detected.
+- Thresholding alone (overlap of the thresholded ink with the true ink, at gradient 0 / 0.6 / 0.9; `results/threshold.csv`): Otsu 1.00 / 0.87 / 0.83 in 0.8 ms; adaptive 0.93 / 0.91 / 0.89 in 5–11 ms; CLAHE then Otsu 0.96 / 0.95 / 0.93 in 2 ms. Otsu is best under even light and worst under a gradient; adaptive thresholding is steadier but slow and thickens strokes. The detector uses the adaptive threshold on a small copy (it must survive shadows), the reader the normalized global threshold.
 
 ## 3. T2 — Grid detection and perspective transform
 
@@ -58,6 +59,8 @@ Measured (*synthetic*): mean corner error 0.31 px over 35 poses (7 rotations × 
 | Clean, tilt 0° / 25° / 45° | 0.981 / 0.977 / 0.972 | 0.985 / 0.980 / 0.974 |
 | Blur + noise, tilt 0° / 45° | 0.926 / 0.852 | 0.929 / 0.857 |
 | Motion blur + noise, tilt 0° / 45° | 0.852 / 0.792 | 0.863 / 0.790 |
+
+The thresholds of the shape features were set by looking at all nine fonts, so the gain of 0.004 from the features is not a clean held-out result and is within what that could explain.
 
 By held-out font: Verdana 0.991, Tahoma 0.990, Arial 0.975, Arial Bold 0.974, Segoe 0.960, Calibri 0.904, Consolas 0.809, Times 0.796, Courier 0.744. Sans-serif fonts read well from each other's templates; a monospace or serif font with no relative among the templates does not. Both example sheets are read without error (100/100 and 144/144 letters, `results/examples.json`).
 
@@ -90,7 +93,7 @@ By held-out font: Verdana 0.991, Tahoma 0.990, Arial 0.975, Arial Bold 0.974, Se
 | Grid found (of 3) | 3 | 3 | 3 | 3 | 1 |
 | Words right (of 27) | 27 | 27 | 27 | 24 | 4 |
 
-The smallest cell with every word right in every run is **13 px**; below that grid detection fails first (the frame line becomes 1–2 px wide). The largest tilt with every word right is **65°**.
+The smallest cell with every word right in every run is **13 px**; below that grid detection fails first (the frame line becomes 1–2 px wide). Every single letter is right only down to **16 px**: at 14 px mean letter accuracy is 0.987 and at 13 px 0.957, and the words are still placed because the tolerant search uses the 2nd and 3rd candidates. The largest tilt with every word right is **65°**.
 
 ## 6. T5 — AR projection and integration
 
@@ -121,7 +124,7 @@ Median per stage: tracking 4–8 ms, occlusion mask and overlay 4 ms, status bar
 
 ## 7. Limits of the system
 
-- Fonts far from the nine template fonts (monospace, serif, decorative) are read at 0.74–0.81 per letter under blur and noise. The tolerant search hides part of this, but not all.
+- Fonts far from the nine template fonts (monospace, serif, decorative) are read at 0.74–0.81 per letter (average over clean, blurred and noisy images). The tolerant search hides part of this, but not all.
 - Motion blur above about 7 px makes reading unreliable; the system waits for a still frame, so a sheet that never rests is never solved.
 - Cells smaller than 13 px, tilt above 65°, or a corner of the frame outside the image: no solution.
 - A frame line covered for a long stretch, or lighting that leaves one side with under about 10 % of the light, prevents detection. A hand over the letters after reading is handled.

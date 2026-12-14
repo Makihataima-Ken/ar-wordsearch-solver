@@ -37,6 +37,9 @@ def run(args) -> int:
     except OSError as exc:
         print(f"error: cannot read words file {args.words}: {exc.strerror or exc}", file=sys.stderr)
         return 2
+    except UnicodeDecodeError:
+        print(f"error: words file {args.words} is not UTF-8 text (save it as UTF-8)", file=sys.stderr)
+        return 2
     if not words:
         print(f"error: words file {args.words} contains no words", file=sys.stderr)
         return 2
@@ -54,7 +57,7 @@ def run(args) -> int:
     pipeline = Pipeline(words, templates, debug=args.debug, free_path=getattr(args, "free_path", False))
     stills = source.kind == "images"                       # unrelated images: solve each one completely
     fps, timer = FpsMeter(), StageTimer()
-    frames, paused = 0, False
+    frames, paused, exit_code = 0, False, 0
     raw = shown = None
     delay = 1500 if stills else 1                          # let still images stay visible
     with source:
@@ -65,6 +68,9 @@ def run(args) -> int:
                     if ok and args.mirror:
                         raw = cv2.flip(raw, 1)             # the camera delivers a mirror image: undo it first
                 if not ok:
+                    if source.is_live:                     # a file that ends is normal, a camera that stops is not
+                        print("error: the camera stopped delivering frames", file=sys.stderr)
+                        exit_code = 3
                     break
                 frames += 1
                 fps.tick()
@@ -101,4 +107,4 @@ def run(args) -> int:
                   "paths_per_word": pipeline.alternatives if pipeline.free_path else None,
                   "stage_ms": timer.summary(), "pipeline_stage_ms": stats["stage_ms"]}
         Path(args.report).write_text(json.dumps(report, indent=2))
-    return 0
+    return exit_code

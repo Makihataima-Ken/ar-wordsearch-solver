@@ -97,3 +97,39 @@ def test_still_images_get_their_overlay(tmp_path):
     blank = np.full((480, 640, 3), 200, np.uint8)
     pipeline.process_still(blank)
     assert pipeline.state is State.SEARCH and {r.status for r in pipeline.results} == {"missing"}
+
+
+# ---- final review findings -------------------------------------------------------------------
+
+@pytest.mark.parametrize("encoding", ["utf-16", "cp1256"])
+def test_words_file_in_another_encoding_exits_2_with_one_line(tmp_path, capsys, video, encoding):
+    path = tmp_path / "words.txt"
+    path.write_bytes("كتاب\nقلم\n".encode(encoding))
+    code = main(["--source", video, "--words", str(path), "--no-display"])
+    err = capsys.readouterr().err
+    assert code == 2 and err.strip().count("\n") == 0 and "UTF-8" in err and "Traceback" not in err
+
+
+def test_camera_that_stops_delivering_frames_ends_with_a_message_and_a_code(monkeypatch, capsys):
+    import ar_wordsearch.app as app
+
+    class DyingCamera:
+        kind, is_live = "camera", True
+
+        def __init__(self, source):
+            self.left = 3
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            self.left -= 1
+            return (True, np.zeros((720, 1280, 3), np.uint8)) if self.left >= 0 else (False, None)
+
+    monkeypatch.setattr(app, "VideoSource", DyingCamera)
+    code = main(["--source", "0", "--words", WORDS, "--no-display"])
+    err = capsys.readouterr().err
+    assert code == 3 and "camera" in err.lower() and "Traceback" not in err and err.strip().count("\n") == 0

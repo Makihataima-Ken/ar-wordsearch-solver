@@ -55,7 +55,7 @@ def find_paths(grid: list[str], words: list[str], max_paths_per_word: int = 50, 
     if not grid or not words:
         return found
     rows, cols = len(grid), len(grid[0])
-    root = Trie(w for w in words if w).root
+    root = Trie(w for w in words if w and "?" not in w).root   # "?" is the mark of an unreadable cell
     seen: dict[str, set] = {word: set() for word in words}
     path: list[tuple[int, int]] = []
     used = [[False] * cols for _ in range(rows)]

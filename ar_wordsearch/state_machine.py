@@ -37,7 +37,7 @@ def next_state(state: State, s: Signals) -> State:
         return State.READ if s.steady else State.LOCK
     if state is State.READ:
         if not s.track_ok:
-            return State.LOST
+            return State.SEARCH        # nothing has been read yet, so there is nothing to recover: start over
         return State.TRACK if s.read_done else State.READ
     if state is State.TRACK:
         if s.sheet_changed:

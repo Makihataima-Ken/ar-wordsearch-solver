@@ -17,7 +17,7 @@ def test_reset_goes_to_search_from_anywhere(state):
     (S.LOCK, Signals(track_ok=False, steady=True), S.SEARCH),
     (S.LOCK, Signals(steady=True), S.READ),
     (S.LOCK, Signals(), S.LOCK),
-    (S.READ, Signals(track_ok=False, read_done=True), S.LOST),
+    (S.READ, Signals(track_ok=False, read_done=True), S.SEARCH),
     (S.READ, Signals(read_done=True), S.TRACK),
     (S.READ, Signals(), S.READ),
     (S.TRACK, Signals(sheet_changed=True), S.SEARCH),

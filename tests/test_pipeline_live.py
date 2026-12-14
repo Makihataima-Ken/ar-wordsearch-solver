@@ -226,3 +226,55 @@ def test_fast_rotation_does_not_drift(templates):
     used = pipeline.stats["full_detections"] - start_detections
     assert used / (pipeline.stats["frames"] - start_frames) <= 0.20
     assert pipeline.stats["solves"] == 1
+
+
+# ---- final review findings -------------------------------------------------------------------
+
+def run_until_state(pipeline, frame, state, limit=40):
+    for _ in range(limit):
+        pipeline.process(frame)
+        if pipeline.state is state:
+            return
+    raise AssertionError(f"never reached {state}")
+
+
+@pytest.mark.parametrize("bad_frames", [1, 2])
+def test_bad_frame_during_read_does_not_crash_and_the_sheet_is_solved_afterwards(templates, bad_frames):
+    frame, _, _ = make()
+    blank = np.full_like(frame, 128)
+    pipeline = Pipeline(EXAMPLE_WORDS, templates)
+    run_until_state(pipeline, frame, State.READ)
+    for _ in range(bad_frames):
+        pipeline.process(blank)                      # tracking fails while the read is unfinished
+    assert pipeline.state is not State.TRACK
+    run_until_track(pipeline, frame, limit=60)       # crashed here before the fix
+    assert statuses(pipeline) == EXPECTED
+
+
+def test_hand_on_the_sheet_while_reading_is_corrected_after_it_leaves(templates):
+    frame, quad, _ = make()
+    covered = frame.copy()
+    patch = np.array([quad[3], (quad[3] + quad[2]) / 2, quad.mean(axis=0), (quad[3] + quad[0]) / 2])
+    cv2.fillConvexPoly(covered, np.round(patch).astype(np.int32), (140, 170, 215))
+    pipeline = Pipeline(EXAMPLE_WORDS, templates)
+    for _ in range(40):
+        pipeline.process(covered)                    # the sheet is read with a quarter of it hidden
+    assert statuses(pipeline) != EXPECTED
+    for _ in range(120):
+        pipeline.process(frame)                      # hand away
+    assert pipeline.state is State.TRACK
+    assert pipeline.letters == EXAMPLE_1_ROWS
+    assert statuses(pipeline) == EXPECTED
+
+
+def test_hand_that_stays_on_a_read_sheet_does_not_cause_reading_again(templates):
+    frame, quad, _ = make()
+    pipeline = Pipeline(EXAMPLE_WORDS, templates)
+    run_until_track(pipeline, frame)
+    covered = frame.copy()
+    patch = np.array([quad[3], (quad[3] + quad[2]) / 2, quad.mean(axis=0), (quad[3] + quad[0]) / 2])
+    cv2.fillConvexPoly(covered, np.round(patch).astype(np.int32), (140, 170, 215))
+    for _ in range(100):
+        pipeline.process(covered)
+        assert pipeline.state is State.TRACK
+    assert pipeline.stats["solves"] == 1 and statuses(pipeline) == EXPECTED

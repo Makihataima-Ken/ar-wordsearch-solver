@@ -7,13 +7,13 @@ The modules in `ar_wordsearch/scratch/` use NumPy only and are not called by the
 | Algorithm | Case | Agreement with OpenCV | Ours | OpenCV |
 |---|---|---|---|---|
 | Homography, normalized DLT | 4 frame corners of the example | corner positions differ by 1.2e-6 px | 0.1 ms | 0.005 ms |
-| Homography, RANSAC | 200 points, 0.5 px noise, 0 / 30 / 50 % outliers | identical inlier mask in all three; error against the true H 0.05 / 0.10 / 0.11 px (OpenCV 0.05 / 0.10 / 0.12) | 3 / 7 / 15 ms | 0.2 / 0.5 / 1.9 ms |
+| Homography, RANSAC | 200 points, 0.5 px noise, 0 / 30 / 50 % outliers | identical inlier mask in all three; error against the true H 0.05 / 0.10 / 0.11 px (OpenCV 0.05 / 0.10 / 0.12) | 3 / 7 / 16 ms | 0.3 / 0.5 / 1.8 ms |
 | Perspective warp, bilinear | grid of the example to 768×768 | mean difference 0.0002 gray levels, largest 1 | 67 ms | 0.5 ms |
-| Template matching, NCC | 20 cells 64×64 against 32×32 templates | largest response difference 9e-7, same peak in 20 of 20 | 3.6 ms | 0.03 ms |
-| Erode, dilate, opening, closing | 3×3 and 5×5, 10 cells and the full warp | 0 differing pixels | 0.6–1.8 ms | 0.06–0.14 ms |
-| Connected components | 4- and 8-connectivity, 10 cells and the full warp (147 components) | same count and same partition in 11 of 11 images | 16 ms | 0.7–1.4 ms |
+| Template matching, NCC | 20 cells 64×64 against 32×32 templates | largest response difference 9e-7, same peak in 20 of 20 | 2.5 ms | 0.03 ms |
+| Erode, dilate, opening, closing | 3×3 and 5×5, 10 cells and the full warp | 0 differing pixels | 0.7–2.4 ms | 0.07–0.14 ms |
+| Connected components | 4- and 8-connectivity, 10 cells and the full warp (147 components) | same count and same partition in 11 of 11 images | 16 ms | 0.9–2.9 ms |
 
-The results are the same as OpenCV's to within rounding. The speed is not: OpenCV is 10 to 130 times faster, because it runs compiled, vectorized loops with fixed-point arithmetic, while ours pays for NumPy temporaries (warp, NCC) or a Python loop over pixel runs (components).
+The results are the same as OpenCV's to within rounding. The speed is not: OpenCV is 6 to 130 times faster, because it runs compiled, vectorized loops with fixed-point arithmetic, while ours pays for NumPy temporaries (warp, NCC) or a Python loop over pixel runs (components).
 
 ## Questions
 

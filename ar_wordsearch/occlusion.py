@@ -46,5 +46,10 @@ class OcclusionMask:
         return self._mask.copy()
 
     @property
+    def mask(self) -> np.ndarray:
+        """Cells currently counted as covered (rows x cols, bool)."""
+        return self._mask.copy()
+
+    @property
     def fraction(self) -> float:
         return float(self._mask.mean())

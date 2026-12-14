@@ -102,7 +102,7 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
 - **Rejected / corrected:**
   - First warp version masked out-of-image neighbors with four boolean arrays: 113 ms for 768×768, too close to the 100 ms limit. Replaced by padding the input with one ring of zeros and flat indexing: 67 ms, same output.
   - Connected components pixel by pixel in Python would take about a second per warp. The two-pass union-find algorithm is applied to runs of pixels instead (same algorithm, about 16 ms).
-- **Honest note:** the results match OpenCV to rounding, but the code is 10–130 times slower, so the application keeps using OpenCV.
+- **Honest note:** the results match OpenCV to rounding, but the code is 6–130 times slower, so the application keeps using OpenCV.
 
 ## B1 — Arabic letters
 
@@ -126,3 +126,15 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - A test of mine compared the ink area of the arrowhead cell with a cell the line crosses fully; the areas are about equal (483 against 480 px). The test now compares widths, which is what "arrowhead" means.
   - Tolerant matching (2nd and 3rd letter candidates) was left out of free-path mode on purpose: with free paths it would produce chance matches.
 - **Known limits:** chance matches of short words in random letters (see `report/b2_free_path.md`). Not verified with a camera.
+
+## Final review of the whole branch
+
+- **Requested:** an independent review of all commits by a second AI agent that had not seen the work, then fixes.
+- **Accepted (each fix has a test that failed first):**
+  - Crash: when tracking failed during READ the state went to LOST and from there to TRACK with nothing read (`TypeError` in `_track`). READ now falls back to SEARCH.
+  - Stale result: a hand on the sheet while it was read became part of the occlusion reference; after it left, those cells stayed "covered" with wrong letters for ever. The periodic check now reads again when most "covered" cells are clearly readable.
+  - A words file that is not UTF-8 ended in a traceback; now one line and exit code 2.
+  - A camera that stops delivering frames ended silently with code 0; now a message and exit code 3.
+  - Free-path search matched the `?` of an unreadable cell when a word contained `?`.
+  - Report corrections: timings in `t6_answers.md` brought in line with `results/scratch.csv`; the 13 px limit stated as word-level with the letter-level limit (16 px) beside it; a caveat on the shape-feature gain; the Otsu / adaptive comparison added; test count in the README.
+- **Not changed (decisions for the team):** version floors in `requirements.txt`; requesting MJPG from the camera (cannot be tested without one); the deliverables only people can produce (PDF, video, snapshots, contributions).

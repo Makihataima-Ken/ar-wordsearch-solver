@@ -190,3 +190,7 @@ def test_search_gives_up_after_its_step_budget():
     paths = find_paths(grid, ["A" * 9], max_paths_per_word=50, max_steps=20000)["A" * 9]
     assert time.perf_counter() - t < 0.5
     assert len(paths) == 1                               # all nine cells: one set of cells
+
+
+def test_unreadable_cells_are_never_part_of_a_path():
+    assert find_paths(["WHO?"], ["WHO?", "WHO"]) == {"WHO?": [], "WHO": [((0, 0), (0, 1), (0, 2))]}
