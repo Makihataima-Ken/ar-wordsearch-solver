@@ -1,0 +1,60 @@
+{
+ "bent sheet 10x10, 8 words": {
+  "free_path_ms": 0.134,
+  "straight_search_ms": 0.226,
+  "words_found": 7,
+  "paths_per_word": {
+   "CAMERA": 2,
+   "PIXEL": 1,
+   "KERNEL": 1,
+   "FILTER": 2,
+   "VISION": 2,
+   "EDGE": 6,
+   "MATRIX": 2,
+   "ROBOT": 0
+  }
+ },
+ "random 16x16, 10 words": {
+  "free_path_ms": 0.162,
+  "straight_search_ms": 1.208,
+  "words_found": 0,
+  "paths_per_word": {
+   "CAMERA": 0,
+   "PIXEL": 0,
+   "KERNEL": 0,
+   "FILTER": 0,
+   "CORNER": 0,
+   "VISION": 0,
+   "MATRIX": 0,
+   "EDGE": 0,
+   "ROBOT": 0,
+   "GRADIENT": 0
+  }
+ },
+ "16x16 with the 7 bent words planted, 10 words": {
+  "free_path_ms": 0.272,
+  "straight_search_ms": 0.947,
+  "words_found": 7,
+  "paths_per_word": {
+   "CAMERA": 2,
+   "PIXEL": 1,
+   "KERNEL": 1,
+   "FILTER": 2,
+   "CORNER": 0,
+   "VISION": 2,
+   "MATRIX": 4,
+   "EDGE": 3,
+   "ROBOT": 0,
+   "GRADIENT": 0
+  }
+ },
+ "worst case: 16x16 of one letter, word AAAAAAAA": {
+  "free_path_ms": 0.161,
+  "straight_search_ms": 3.102,
+  "words_found": 1,
+  "paths_per_word": {
+   "AAAAAAAA": 50
+  }
+ },
+ "frame_budget_ms": 66
+}

@@ -116,3 +116,13 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - First baseline in the experiment (whole-letter matching through the English glyph extraction) discarded the dots as noise and made the two-step reader look far better than it is (0.58 against 0.71). The baseline now keeps the dots (0.70 against 0.71); the honest gain is on clean images only.
   - A patch script of mine emptied `tools/make_templates.py` when it failed half-way; the file was restored from the last commit and the change applied again. `templates.npz` (English) was rebuilt and is unchanged.
 - **Known limits:** see `report/b1_arabic.md`. Not verified with a printed Arabic sheet and a camera.
+
+## B2 — Free-path words
+
+- **Requested:** search for words that bend at every letter (trie + backtracking), several paths per word with a key to step through them, drawing of a path with start marker and arrowhead, a test sheet, `--free-path`.
+- **Accepted:** `ar_wordsearch/path_search.py` (`Trie`, `find_paths`, `solve_paths`), `overlay.render_canvas_paths`, `CanvasCache.get_paths`, `Pipeline(free_path=True)` with `alternatives` and `next_alternative`, key `n`, `solver` argument of `solve_still` and `choose_orientation`, `tools/make_path_sheet.py` → `data/examples_path/`, `experiments/exp_path_search.py`, `tests/test_path_search.py`, `report/b2_free_path.md`.
+- **Rejected / corrected:**
+  - First `find_paths` stopped recording at 50 paths per word but went on searching. The timing experiment's worst case (a grid of one letter) did not finish in two minutes. Fixed by removing a capped word from the trie and by a step budget; regression tests written first and seen to hang on the old code.
+  - A test of mine compared the ink area of the arrowhead cell with a cell the line crosses fully; the areas are about equal (483 against 480 px). The test now compares widths, which is what "arrowhead" means.
+  - Tolerant matching (2nd and 3rd letter candidates) was left out of free-path mode on purpose: with free paths it would produce chance matches.
+- **Known limits:** chance matches of short words in random letters (see `report/b2_free_path.md`). Not verified with a camera.

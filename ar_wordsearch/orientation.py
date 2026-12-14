@@ -10,7 +10,8 @@ from .types import CellRead, GridLayout, WordResult
 
 
 def choose_orientation(gray_full: np.ndarray, layout: GridLayout, templates: TemplateSet,
-                       words: list[str]) -> tuple[GridLayout, list[list[CellRead]], list[WordResult]]:
+                       words: list[str], solver=solve
+                       ) -> tuple[GridLayout, list[list[CellRead]], list[WordResult]]:
     """Read and solve the grid in all four rotations and keep the best one.
 
     The rotation that finds the most words wins (a tolerant match counts half). Reading
@@ -20,7 +21,7 @@ def choose_orientation(gray_full: np.ndarray, layout: GridLayout, templates: Tem
     for k in range(4):
         turned = rotate_layout(layout, k)
         reads = read_grid(warp_grid(gray_full, turned), turned, templates)
-        results = solve(reads, words)
+        results = solver(reads, words)
         found = sum({"found": 1.0, "uncertain": 0.5}.get(r.status, 0.0) for r in results)
         confidence = float(np.mean([cell.confidence for row in reads for cell in row]))
         key = (found, confidence)

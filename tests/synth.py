@@ -84,6 +84,35 @@ def fill_grid(rows: int, cols: int, placements: list[tuple[str, tuple[int, int],
     return ["".join(row) for row in grid]
 
 
+def fill_paths(rows: int, cols: int, paths: list[tuple[str, tuple[tuple[int, int], ...]]],
+               alphabet: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", seed: int = 0) -> list[str]:
+    """Grid of random letters with words written along given cell paths (free-path puzzles)."""
+    rng = np.random.default_rng(seed)
+    grid = [[alphabet[v] for v in rng.integers(0, len(alphabet), cols)] for _ in range(rows)]
+    for word, cells in paths:
+        assert len(word) == len(cells)
+        for ch, (r, c) in zip(word, cells):
+            grid[r][c] = ch
+    return ["".join(row) for row in grid]
+
+
+# Free-path sheet: words bend at any letter, each cell used once per word. ROBOT is absent.
+BENT_PATHS = [
+    ("CAMERA", ((0, 0), (0, 1), (1, 1), (2, 1), (2, 2), (3, 3))),
+    ("PIXEL", ((0, 9), (1, 8), (1, 7), (2, 7), (3, 8))),
+    ("KERNEL", ((9, 0), (8, 0), (8, 1), (7, 2), (6, 2), (6, 1))),
+    ("FILTER", ((5, 5), (5, 6), (4, 6), (4, 7), (5, 8), (6, 8))),
+    ("VISION", ((9, 9), (9, 8), (8, 7), (9, 6), (9, 5), (8, 5))),
+    ("EDGE", ((4, 0), (4, 1), (5, 1), (5, 2))),
+    ("MATRIX", ((2, 4), (1, 4), (0, 4), (0, 5), (1, 6), (0, 7))),      # straight start, then bends
+]
+BENT_WORDS = [w for w, _ in BENT_PATHS] + ["ROBOT"]
+
+
+def bent_rows(seed: int = 0) -> list[str]:
+    return fill_paths(10, 10, BENT_PATHS, seed=seed)
+
+
 ARABIC_WORDS = ["كتاب", "قلم", "مدرسه", "شمس", "بحر", "نجم", "ثلج", "ظرف", "فيل"]
 # Expected on arabic_rows(): all found except the last one. Horizontal words run right to left.
 ARABIC_PLACEMENTS = [("كتاب", (0, 9), (0, -1)), ("قلم", (2, 7), (0, -1)), ("مدرسه", (1, 0), (1, 0)),

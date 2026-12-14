@@ -9,6 +9,7 @@ from .grid_detect import detect_grid
 from .grid_layout import build_cell_map, build_layout, make_layout, scaled_H_inv, warp_grid
 from .occlusion import OcclusionMask
 from .orientation import choose_orientation
+from .path_search import solve_paths
 from .overlay import CANVAS_CELL, STATE_COLORS, CanvasCache, draw_status_bar, mask_occluded, project_overlay
 from .reader import letters_of, read_grid
 from .search import solve
@@ -22,10 +23,11 @@ from .video import StageTimer
 OCCLUSION_CELL = 16        # px per cell of the small view used for the occlusion mask
 
 
-def solve_still(frame_bgr: np.ndarray, words: list[str], templates: TemplateSet
+def solve_still(frame_bgr: np.ndarray, words: list[str], templates: TemplateSet, solver=solve
                 ) -> tuple[GridLayout, list[list[CellRead]], list[WordResult]] | None:
     """Detect the grid, warp it, read the letters upright and search the words.
-    None when the frame shows no grid."""
+    None when the frame shows no grid. `solver` is the word search (straight lines by default,
+    path_search.solve_paths for free-path puzzles)."""
     detection = detect_grid(frame_bgr)
     if detection is None:
         return None
@@ -33,7 +35,7 @@ def solve_still(frame_bgr: np.ndarray, words: list[str], templates: TemplateSet
     layout = build_layout(gray, detection.corners)
     if layout is None:
         return None
-    return choose_orientation(gray, layout, templates, words)
+    return choose_orientation(gray, layout, templates, words, solver)
 
 
 # ---- live pipeline ----------------------------------------------------------------------
@@ -59,8 +61,11 @@ class Pipeline:
     TRACK   follow the sheet (no detection, no reading) and project the highlights.
     LOST    tracking failed: try to get the sheet back for a few frames, else SEARCH."""
 
-    def __init__(self, words: list[str], templates: TemplateSet, debug: bool = False):
+    def __init__(self, words: list[str], templates: TemplateSet, debug: bool = False, free_path: bool = False):
         self.words, self.templates, self.debug = list(words), templates, debug
+        self.free_path = free_path                 # words may bend at every letter (path_search)
+        self._solver = solve_paths if free_path else solve
+        self._choice: dict[str, int] = {}          # free-path: which of a word's paths is shown
         self.timer = StageTimer()
         self._frames = self._detections = self._solves = 0
         self._solved_letters = None
@@ -72,6 +77,7 @@ class Pipeline:
         """Forget the sheet and start searching (key `r`, or a replaced sheet)."""
         self.state = State.SEARCH
         self.results = [WordResult(w, "missing", ()) for w in self.words]
+        self._choice = {}
         self.letters: list[str] = []
         self._tracker, self._smoother, self._gate = PoseTracker(), CornerSmoother(), SteadyGate()
         self._canvas = CanvasCache()
@@ -87,6 +93,25 @@ class Pipeline:
     def corners(self) -> np.ndarray | None:
         """Grid corners used for the last frame (full-frame px), None before a grid was seen."""
         return self._corners
+
+    @property
+    def alternatives(self) -> dict[str, int]:
+        """Free-path mode: number of different paths of every found word."""
+        return {r.word: len(r.occurrences) for r in self.results if r.occurrences}
+
+    def next_alternative(self) -> None:
+        """Free-path mode (key `n`): show the next path of every word that has several."""
+        for result in self.results:
+            if len(result.occurrences) > 1:
+                self._choice[result.word] = (self._choice.get(result.word, 0) + 1) % len(result.occurrences)
+
+    def _highlights(self) -> np.ndarray:
+        """Canvas of what is to be drawn for the current results."""
+        if not self.free_path:
+            return self._canvas.get(self._rows, self._cols, self.results)
+        paths = tuple(r.occurrences[self._choice.get(r.word, 0)].cells if r.occurrences else None
+                      for r in self.results)
+        return self._canvas.get_paths(self._rows, self._cols, paths)
 
     @property
     def stats(self) -> dict:
@@ -118,19 +143,21 @@ class Pipeline:
     def process_still(self, frame_bgr: np.ndarray, fps: float = 0.0) -> np.ndarray:
         """Solve one unrelated image completely (image-folder source): no tracking, no voting."""
         self._frames += 1
+        previous, choice = self.results, self._choice
         self.reset()
         out = frame_bgr.copy()
         self._detections += 1
         with self.timer.stage("solve_still"):
-            solved = solve_still(frame_bgr, self.words, self.templates)
+            solved = solve_still(frame_bgr, self.words, self.templates, self._solver)
         if solved is not None:
             layout, self._reads, self.results = solved
+            if self.results == previous:
+                self._choice = choice              # same image again: keep the chosen paths
             self.letters = letters_of(self._reads)
             self._rows, self._cols, self._corners = layout.rows, layout.cols, layout.corners
             self._solves += 1
             self.state = State.TRACK
-            canvas = self._canvas.get(layout.rows, layout.cols, self.results)
-            project_overlay(out, canvas, scaled_H_inv(layout, CANVAS_CELL))
+            project_overlay(out, self._highlights(), scaled_H_inv(layout, CANVAS_CELL))
         if self.debug:
             self._draw_debug(out)
         draw_status_bar(out, self.results, self.state, fps, getattr(self.templates, "display", None))
@@ -205,7 +232,7 @@ class Pipeline:
             if self._voter is None:
                 # first read decides which side of the sheet is up
                 layout, reads, _ = choose_orientation(gray, make_layout(track.corners, self._rows, self._cols),
-                                                      self.templates, self.words)
+                                                      self.templates, self.words, self._solver)
                 self._rows, self._cols, self._corners = layout.rows, layout.cols, layout.corners
                 self._tracker.start(gray, layout.corners)
                 self._voter = LetterVoter(layout.rows, layout.cols)
@@ -219,7 +246,8 @@ class Pipeline:
         self.letters = letters_of(self._reads)
         if self.letters != self._solved_letters:
             with self.timer.stage("solve"):
-                self.results = solve(self._reads, self.words)
+                self.results = self._solver(self._reads, self.words)
+                self._choice = {}
             self._solved_letters = self.letters
             self._solves += 1
         self._occlusion = OcclusionMask(self._rows, self._cols)
@@ -249,7 +277,7 @@ class Pipeline:
             occluded = self._occlusion.update(warp_grid(gray, layout, OCCLUSION_CELL))
             if self._occlusion.fraction > config.SHEET_GONE_FRACTION:
                 return Signals(track_ok=False)                  # nothing of the sheet is visible there
-            canvas = mask_occluded(self._canvas.get(self._rows, self._cols, self.results), occluded, CANVAS_CELL)
+            canvas = mask_occluded(self._highlights(), occluded, CANVAS_CELL)
             project_overlay(out, canvas, scaled_H_inv(layout, CANVAS_CELL))
         return Signals()
 

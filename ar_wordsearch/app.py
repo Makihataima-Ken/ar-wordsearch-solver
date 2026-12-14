@@ -51,7 +51,7 @@ def run(args) -> int:
         templates = load_arabic_templates()
     else:
         templates = load_templates()
-    pipeline = Pipeline(words, templates, debug=args.debug)
+    pipeline = Pipeline(words, templates, debug=args.debug, free_path=getattr(args, "free_path", False))
     stills = source.kind == "images"                       # unrelated images: solve each one completely
     fps, timer = FpsMeter(), StageTimer()
     frames, paused = 0, False
@@ -84,6 +84,10 @@ def run(args) -> int:
                     pipeline.debug = not pipeline.debug
                 elif key == ord("r"):
                     pipeline.reset()
+                elif key == ord("n"):                      # free-path mode: next way to trace each word
+                    pipeline.next_alternative()
+                    if stills:
+                        shown = pipeline.process_still(raw, fps.fps)
             if args.max_frames and frames >= args.max_frames:
                 break
     if not args.no_display:
@@ -94,6 +98,7 @@ def run(args) -> int:
                   "full_detection_ratio": stats["full_detections"] / max(frames, 1),
                   "final_state": pipeline.state.name,
                   "words": {r.word: r.status for r in pipeline.results},
+                  "paths_per_word": pipeline.alternatives if pipeline.free_path else None,
                   "stage_ms": timer.summary(), "pipeline_stage_ms": stats["stage_ms"]}
         Path(args.report).write_text(json.dumps(report, indent=2))
     return 0

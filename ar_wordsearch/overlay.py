@@ -66,6 +66,46 @@ def render_canvas(rows: int, cols: int, results: list[WordResult], cell_px: int 
     return np.round(canvas).astype(np.uint8)
 
 
+PATH_WIDTH = 0.36          # free-path line thickness as a fraction of the cell
+
+
+def render_canvas_paths(rows: int, cols: int, paths: list, cell_px: int = CANVAS_CELL) -> np.ndarray:
+    """Top-down BGRA canvas for free-path words. `paths[i]` is the cell sequence of word i
+    (or None): a line through the cell centers in order with round joins, a disc with the
+    digit 1 on the first letter and an arrowhead on the last one. Word i gets color i."""
+    canvas = np.zeros((rows * cell_px, cols * cell_px, 4), np.float32)
+    thick = max(3, int(round(PATH_WIDTH * cell_px)))
+    for index, path in enumerate(paths):
+        if not path:
+            continue
+        centers = np.array([((c + 0.5) * cell_px, (r + 0.5) * cell_px) for r, c in path], np.float64)
+        mask = np.zeros(canvas.shape[:2], np.uint8)
+        if len(centers) > 1:
+            step = centers[-1] - centers[-2]
+            step /= np.linalg.norm(step)
+            side = np.array([-step[1], step[0]])
+            tip = centers[-1] + step * 0.42 * cell_px
+            back = centers[-1] - step * 0.12 * cell_px
+            line = centers.copy()
+            line[-1] = back                                              # the line stops where the arrowhead starts
+            cv2.polylines(mask, [np.round(line).astype(np.int32)], False, 255, thick, cv2.LINE_AA)
+            head = np.array([tip, back + side * 0.40 * cell_px, back - side * 0.40 * cell_px])
+            cv2.fillPoly(mask, [np.round(head).astype(np.int32)], 255, cv2.LINE_AA)
+        start = tuple(np.round(centers[0]).astype(int).tolist())
+        radius = int(round(0.36 * cell_px))
+        cv2.circle(mask, start, radius, 255, -1, cv2.LINE_AA)
+        m = mask[..., None].astype(np.float32) / 255.0
+        canvas = canvas * (1.0 - m) + np.array(color_for(index) + (255,), np.float32) * m
+        digit = np.zeros(canvas.shape[:2], np.uint8)
+        scale = cell_px / 46.0
+        (tw, th), _ = cv2.getTextSize("1", cv2.FONT_HERSHEY_SIMPLEX, scale, 2)
+        cv2.putText(digit, "1", (start[0] - tw // 2, start[1] + th // 2), cv2.FONT_HERSHEY_SIMPLEX, scale, 255, 2,
+                    cv2.LINE_AA)
+        d = digit[..., None].astype(np.float32) / 255.0
+        canvas = canvas * (1.0 - d) + np.array((20, 20, 20, 255), np.float32) * d
+    return np.round(canvas).astype(np.uint8)
+
+
 class CanvasCache:
     """Re-render the canvas only when the results (or the grid size) change."""
 
@@ -78,6 +118,13 @@ class CanvasCache:
         key = (rows, cols, tuple(results))
         if key != self._key:
             self._key, self._canvas = key, render_canvas(rows, cols, results, self.cell_px)
+        return self._canvas
+
+    def get_paths(self, rows: int, cols: int, paths: tuple) -> np.ndarray:
+        """Same for free-path words; a changed choice of paths is a new key."""
+        key = ("paths", rows, cols, paths)
+        if key != self._key:
+            self._key, self._canvas = key, render_canvas_paths(rows, cols, list(paths), self.cell_px)
         return self._canvas
 
 

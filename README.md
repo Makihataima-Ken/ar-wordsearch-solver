@@ -18,16 +18,19 @@ Developed and tested with Python 3.14, NumPy 2.5.5 and opencv-python 5.1.0.95 on
 | `--source` | camera index (`0`), a video file, or a folder of images (each image is solved on its own) |
 | `--words` | text file, one word per line |
 | `--lang en\|ar` | alphabet on the sheet: `en` = A–Z (default), `ar` = the 28 Arabic letters |
+| `--free-path` | words may bend at every letter (8 neighbors, no cell twice) |
 | `--mirror` | the camera delivers a mirror image: flip every frame before processing |
 | `--debug` | start with the debug view on |
 | `--report PATH` | write a JSON report at exit (median FPS, time per stage, detector ratio, word results) |
 | `--max-frames N`, `--no-display` | for measurements and tests |
 
-Keys in the window: `q` / `Esc` quit, `Space` pause, `s` save the raw frame to `data/snapshots/`, `d` debug view, `r` forget the sheet and search again.
+Keys in the window: `q` / `Esc` quit, `Space` pause, `s` save the raw frame to `data/snapshots/`, `d` debug view, `r` forget the sheet and search again, `n` next path of each word (with `--free-path`).
 
 Try it without a camera: `python -m ar_wordsearch --source data/examples --words data/examples/words.txt`
 
 Arabic sheet: `python -m ar_wordsearch --source data/examples_ar --words data/examples_ar/words.txt --lang ar` (details and limits in `report/b1_arabic.md`).
+
+Free-path sheet: `python -m ar_wordsearch --source data/examples_path --words data/examples_path/words.txt --free-path` (details in `report/b2_free_path.md`).
 
 A missing or empty words file ends the program with exit code 2 and a one-line message.
 
@@ -50,6 +53,7 @@ Hold the sheet still for about half a second after it appears: letters are read 
 | `state_machine.py`, `tracker.py`, `stability.py`, `occlusion.py` | T4 | states, optical-flow pose tracking, steadiness gate, voting over reads, covered-cell mask |
 | `overlay.py`, `pipeline.py`, `app.py` | T5 | highlight canvas and projection, status bar, per-frame pipeline, window and keys |
 | `arabic.py`, `data/templates_ar.npz` | B1 | Arabic letters: body and dot separation, two-step classification |
+| `path_search.py` | B2 | free-path words: trie and backtracking search |
 | `scratch/` | T6 | NumPy-only homography (DLT, RANSAC), warp, NCC, morphology, connected components; not used by the app |
 | `config.py`, `types.py` | all | constants and shared data classes |
 | `data/templates.npz` | T3 | letter templates, A–Z in 9 fonts, 32×32 |
@@ -81,6 +85,7 @@ Run with `python -m experiments.<name>`; output goes to `results/`.
 | `exp_tracking` | `tracking.json` | time per frame and per stage, share of frames with a full detection |
 | `exp_examples` | `examples.json`, `examples/*_solved.jpg` | result on the two example sheets |
 | `exp_arabic` | `confusion_ar.csv`, `arabic_summary.json`, `arabic_cell_size.csv` | Arabic reader against whole-letter matching and against English; cell size at which dots survive |
+| `exp_path_search` | `path_search.json` | time of the free-path search, paths per word |
 | `exp_scratch` | `scratch.csv` | from-scratch algorithms (`ar_wordsearch/scratch/`) against OpenCV; answers in `report/t6_answers.md` |
 | `exp_snapshots` | `snapshots.json` | reading accuracy on live snapshots (see `data/snapshots/README.md`) |
 
