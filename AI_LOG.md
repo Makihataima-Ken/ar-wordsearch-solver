@@ -85,3 +85,12 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - A test of mine expected a crossing cell to keep the first word's color; the later word is drawn over it. The test was wrong and was changed to check only cells that belong to one word.
   - The image-folder source cannot go through the live states (each image is unrelated to the previous one); added `process_still`.
 - **Not verified by AI:** the live camera run. The command, keys and FPS on a real webcam are for the team to check.
+
+## Deliverables — README, report, results
+
+- **Requested:** final `README.md` (install, run, options, keys, module map, tests, experiments, how the templates were made), the technical report assembled from the per-task notes, and a results file for the example sheets.
+- **Accepted:** `README.md`, `report/report.md` (sections 1–10), `experiments/exp_examples.py` with `results/examples.json` and the two output images in `results/examples/`.
+- **Rejected / corrected:**
+  - The T4 report notes still described the optical-flow order "shallow first", which T5 had reversed; the report now describes the final order.
+  - A first draft of the T2 section said "Otsu threshold" for the detector; the code uses an adaptive threshold. Corrected after checking `detect_grid`.
+- **Left to the team (cannot be done by the assistant):** live-camera measurements (FPS, snapshots with ground truth, live limits), the demonstration video, the member-contributions section and the PDF export of the report. The report lists these in section 8 and does not claim values for them.
