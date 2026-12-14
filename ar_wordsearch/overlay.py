@@ -128,10 +128,33 @@ def reprojection_error(H: np.ndarray, src_pts: np.ndarray, dst_pts: np.ndarray) 
 _FONT = cv2.FONT_HERSHEY_SIMPLEX
 
 
-def draw_status_bar(frame: np.ndarray, results: list[WordResult], state: State, fps: float) -> int:
+def _word_strip(label: str, glyphs: dict, height: int) -> np.ndarray | None:
+    """Ink mask of a word built from letter images, first letter at the right (Arabic reading
+    order). OpenCV's built-in fonts have no Arabic letters. None when a letter has no image."""
+    parts = []
+    for ch in label:
+        if ch == "?":
+            (tw, th), _ = cv2.getTextSize("?", _FONT, 0.8, 2)
+            tile = np.zeros((40, tw + 4), np.uint8)
+            cv2.putText(tile, "?", (2, 27), _FONT, 0.8, 255, 2, cv2.LINE_AA)
+            parts.append(tile)
+            continue
+        glyph = glyphs.get(ch)
+        if glyph is None:
+            return None
+        cols = np.nonzero(glyph.max(axis=0))[0]
+        parts.append(np.pad(glyph[:, cols[0]:cols[-1] + 1], ((0, 0), (2, 2))))
+    strip = np.hstack(parts[::-1])[3:37]                    # the tiles have empty rows above and below
+    width = max(1, round(strip.shape[1] * height / strip.shape[0]))
+    return cv2.resize(strip, (width, height), interpolation=cv2.INTER_AREA)
+
+
+def draw_status_bar(frame: np.ndarray, results: list[WordResult], state: State, fps: float,
+                    glyphs: dict | None = None) -> int:
     """Strip along the bottom of the frame: found count, one chip per word (filled in the word's
     highlight color = found, outlined with '?' = uncertain, gray outline = missing), state and
-    FPS. Chips wrap to more rows when the frame is narrow. Returns the y where the bar starts."""
+    FPS. Chips wrap to more rows when the frame is narrow. Returns the y where the bar starts.
+    `glyphs` (letter -> image) is used to write words in a script the built-in font lacks."""
     h, w = frame.shape[:2]
     scale = max(0.42, 0.55 * w / 1280)
     thick = 1
@@ -148,11 +171,14 @@ def draw_status_bar(frame: np.ndarray, results: list[WordResult], state: State, 
     chips, x, row = [], pad + head_w + 2 * pad, 0
     for index, result in enumerate(results):
         label = result.word + ("?" if result.status == "uncertain" else "")
-        chip_w = cv2.getTextSize(label, _FONT, scale, thick)[0][0] + 2 * pad
+        strip = None
+        if glyphs and not label.isascii():
+            strip = _word_strip(label, glyphs, row_h - 8)
+        chip_w = (strip.shape[1] if strip is not None else cv2.getTextSize(label, _FONT, scale, thick)[0][0]) + 2 * pad
         limit = w - pad - (tail_w + 2 * pad if row == 0 else 0)
         if x + chip_w > limit and x > pad:
             row, x = row + 1, pad
-        chips.append((index, result, label, x, row, chip_w))
+        chips.append((index, result, label, x, row, chip_w, strip))
         x += chip_w + pad // 2 + 2
     rows = row + 1
     top = h - rows * row_h - pad
@@ -163,7 +189,7 @@ def draw_status_bar(frame: np.ndarray, results: list[WordResult], state: State, 
 
     cv2.putText(frame, head, (pad, baseline(0)), _FONT, scale, (255, 255, 255), 2, cv2.LINE_AA)
     cv2.putText(frame, tail, (w - pad - tail_w, baseline(0)), _FONT, scale, STATE_COLORS[state], 2, cv2.LINE_AA)
-    for index, result, label, x, r, chip_w in chips:
+    for index, result, label, x, r, chip_w, strip in chips:
         y0, y1 = top + pad // 2 + r * row_h + 3, top + pad // 2 + (r + 1) * row_h - 3
         color = color_for(index)
         if result.status == "found":
@@ -175,5 +201,11 @@ def draw_status_bar(frame: np.ndarray, results: list[WordResult], state: State, 
         else:
             cv2.rectangle(frame, (x, y0), (x + chip_w, y1), MISSING_COLOR, 1)
             text_color = MISSING_COLOR
-        cv2.putText(frame, label, (x + pad, baseline(r)), _FONT, scale, text_color, thick, cv2.LINE_AA)
+        if strip is None:
+            cv2.putText(frame, label, (x + pad, baseline(r)), _FONT, scale, text_color, thick, cv2.LINE_AA)
+            continue
+        sy, sx = y0 + 1, x + pad
+        region = frame[sy:sy + strip.shape[0], sx:sx + strip.shape[1]]
+        alpha = strip[:region.shape[0], :region.shape[1], None].astype(np.float32) / 255.0
+        region[:] = (region * (1 - alpha) + np.float32(text_color) * alpha).astype(np.uint8)
     return top

@@ -55,7 +55,10 @@ def read_cell(cell_gray: np.ndarray, templates: TemplateSet, use_features: bool 
 
 def read_grid(warp_gray: np.ndarray, layout: GridLayout, templates: TemplateSet,
               use_features: bool = True) -> list[list[CellRead]]:
-    """Read every cell of a warped grid."""
+    """Read every cell of a warped grid. Arabic templates select the Arabic reader (body + dots)."""
+    if getattr(templates, "ratios", None) is not None:
+        from .arabic import read_grid_arabic
+        return read_grid_arabic(warp_gray, layout, templates)
     reads = _read_glyphs(extract_glyphs(warp_gray, layout.rows, layout.cols), templates, use_features)
     return [reads[r * layout.cols:(r + 1) * layout.cols] for r in range(layout.rows)]
 

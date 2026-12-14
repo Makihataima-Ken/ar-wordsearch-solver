@@ -46,7 +46,12 @@ def run(args) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    pipeline = Pipeline(words, load_templates(), debug=args.debug)
+    if getattr(args, "lang", "en") == "ar":
+        from .arabic import load_arabic_templates
+        templates = load_arabic_templates()
+    else:
+        templates = load_templates()
+    pipeline = Pipeline(words, templates, debug=args.debug)
     stills = source.kind == "images"                       # unrelated images: solve each one completely
     fps, timer = FpsMeter(), StageTimer()
     frames, paused = 0, False

@@ -9,10 +9,12 @@ DIRECTIONS: tuple[tuple[int, int], ...] = ((0, 1), (1, 1), (1, 0), (1, -1), (0, 
 
 
 def load_words(path) -> list[str]:
-    """One word per line; upper-cased, blanks and duplicates dropped, file order kept."""
+    """One word per line; upper-cased, blanks and duplicates dropped, file order kept.
+    Arabic words are folded to the 28 base letters (see arabic.normalize_word)."""
+    from .arabic import normalize_word
     words: list[str] = []
     for line in Path(path).read_text(encoding="utf-8-sig").splitlines():
-        word = line.strip().upper()
+        word = normalize_word(line.strip().upper())
         if word and word not in words:
             words.append(word)
     return words

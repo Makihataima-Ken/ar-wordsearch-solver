@@ -8,6 +8,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="ar_wordsearch", description="Real-time AR word search solver")
     p.add_argument("--source", default="0", help="camera index, video file or image folder")
     p.add_argument("--words", required=True, help="text file with one word per line")
+    p.add_argument("--lang", choices=["en", "ar"], default="en",
+                   help="alphabet printed on the sheet: en = A-Z, ar = the 28 Arabic letters")
     p.add_argument("--mirror", action="store_true", help="camera delivers a mirrored image: flip it first")
     p.add_argument("--debug", action="store_true", help="start with debug views on")
     p.add_argument("--report", metavar="PATH", help="write timing report (JSON) at exit")

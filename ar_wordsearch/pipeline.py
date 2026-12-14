@@ -112,7 +112,7 @@ class Pipeline:
         if self.debug:
             self._draw_debug(out)
         with self.timer.stage("status"):
-            draw_status_bar(out, self.results, self.state, fps)
+            draw_status_bar(out, self.results, self.state, fps, getattr(self.templates, "display", None))
         return out
 
     def process_still(self, frame_bgr: np.ndarray, fps: float = 0.0) -> np.ndarray:
@@ -133,7 +133,7 @@ class Pipeline:
             project_overlay(out, canvas, scaled_H_inv(layout, CANVAS_CELL))
         if self.debug:
             self._draw_debug(out)
-        draw_status_bar(out, self.results, self.state, fps)
+        draw_status_bar(out, self.results, self.state, fps, getattr(self.templates, "display", None))
         return out
 
     # -- helpers --------------------------------------------------------------------------

@@ -103,3 +103,16 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - First warp version masked out-of-image neighbors with four boolean arrays: 113 ms for 768×768, too close to the 100 ms limit. Replaced by padding the input with one ring of zeros and flat indexing: 67 ms, same output.
   - Connected components pixel by pixel in Python would take about a second per warp. The two-pass union-find algorithm is applied to runs of pixels instead (same algorithm, about 16 ms).
 - **Honest note:** the results match OpenCV to rounding, but the code is 10–130 times slower, so the application keeps using OpenCV.
+
+## B1 — Arabic letters
+
+- **Requested:** Arabic templates without a font library, separation of body and dots, two-step classification, `--lang ar`, and a comparison with the English reader.
+- **Accepted:** `ar_wordsearch/arabic.py` (`extract_arabic`, `split_body_dots`, `read_cell_arabic`, `read_grid_arabic`, `normalize_word`, `load_arabic_templates`), Arabic part of `tools/make_templates.py` → `ar_wordsearch/data/templates_ar.npz` (28 letters, 8 fonts), dispatch in `reader.read_grid`, Arabic words in the status bar (`overlay._word_strip`), `tools/make_arabic_sheet.py` → `data/examples_ar/`, `experiments/exp_arabic.py`, `tests/test_arabic.py`, `report/b1_arabic.md`.
+- **Rejected / corrected:**
+  - Counting dots from blob area in units of the stroke width (first idea): measured over 11 fonts the ratio varied by a factor of ten. Replaced by shape rules (number of marks, width/height, convexity) plus the amount of dot ink relative to the body.
+  - Body-only templates alone: in 33 px cells the dots fuse with the body, and ب was read as س (15 errors on a 100-cell sheet). Added whole-letter templates as a fallback (0 errors on the same sheet).
+  - A count penalty proportional to the difference in dots made a blurred three-dot blob (counted as 1) closer to ت than to ث. The count now adds at most one step per side and the ink amount separates these cases.
+  - The mark inside ك lies at mid-height and was assigned to different sides in template and image (ك read as ز). ك is stored with the mark on either side.
+  - First baseline in the experiment (whole-letter matching through the English glyph extraction) discarded the dots as noise and made the two-step reader look far better than it is (0.58 against 0.71). The baseline now keeps the dots (0.70 against 0.71); the honest gain is on clean images only.
+  - A patch script of mine emptied `tools/make_templates.py` when it failed half-way; the file was restored from the last commit and the change applied again. `templates.npz` (English) was rebuilt and is unchanged.
+- **Known limits:** see `report/b1_arabic.md`. Not verified with a printed Arabic sheet and a camera.

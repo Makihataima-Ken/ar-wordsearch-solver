@@ -24,3 +24,14 @@ def perfect_reads(rows: list[str]) -> list[list[CellRead]]:
 
 def read(letter: str, conf: float, *others: tuple[str, float]) -> CellRead:
     return CellRead(letter, conf, ((letter, conf),) + tuple(others))
+
+
+def centered_cell(ch: str, font: str = "arialbd.ttf", size: int = 64, cap: int = 32) -> np.ndarray:
+    """Like cell_image, but the glyph's bounding box is centered (used for Arabic letters,
+    whose deep descenders do not fit a baseline placement)."""
+    cell = np.full((size, size), 250, np.uint8)
+    mask, _ = _glyph(font, ch, cap)
+    h, w = mask.shape
+    top, left = (size - h) // 2, (size - w) // 2
+    cell[top:top + h, left:left + w] = (250 - mask.astype(np.int32) * 230 // 255).astype(np.uint8)
+    return cell

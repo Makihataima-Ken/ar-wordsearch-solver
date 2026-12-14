@@ -34,8 +34,10 @@ def random_rows(rows: int, cols: int, seed: int = 0) -> list[str]:
 
 
 def render_sheet(rows: list[str], cell_px: int = 60, frame_px: int = 8, font: str = "arialbd.ttf",
-                 gridlines: bool = False, decorations: bool = True) -> tuple[np.ndarray, np.ndarray]:
-    """White sheet with a black-framed letter grid. Returns (gray image, inner-frame corners TL,TR,BR,BL)."""
+                 gridlines: bool = False, decorations: bool = True, center: bool = False
+                 ) -> tuple[np.ndarray, np.ndarray]:
+    """White sheet with a black-framed letter grid. Returns (gray image, inner-frame corners TL,TR,BR,BL).
+    `center` puts each glyph's bounding box in the middle of its cell instead of on a baseline."""
     n_rows, n_cols = len(rows), len(rows[0])
     margin = 80
     top = margin + (130 if decorations else 0)
@@ -56,7 +58,7 @@ def render_sheet(rows: list[str], cell_px: int = 60, frame_px: int = 8, font: st
             mask, descent = _glyph(font, ch, cap)
             h, w = mask.shape
             baseline = y0 + r * cell_px + (cell_px + cap) // 2
-            ty = baseline + descent - h
+            ty = y0 + r * cell_px + (cell_px - h) // 2 if center else baseline + descent - h
             tx = x0 + c * cell_px + (cell_px - w) // 2
             region = sheet[ty:ty + h, tx:tx + w]
             region[:] = np.minimum(region, PAPER - (mask.astype(np.int32) * (PAPER - INK) // 255)).astype(np.uint8)
@@ -69,6 +71,29 @@ def render_sheet(rows: list[str], cell_px: int = 60, frame_px: int = 8, font: st
             cv2.putText(sheet, word, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.8, INK, 2, cv2.LINE_AA)
     corners = np.array([[x0, y0], [x0 + gw, y0], [x0 + gw, y0 + gh], [x0, y0 + gh]], np.float32)
     return sheet, corners
+
+
+def fill_grid(rows: int, cols: int, placements: list[tuple[str, tuple[int, int], tuple[int, int]]],
+              alphabet: str, seed: int = 0) -> list[str]:
+    """Grid of random letters from `alphabet` with words written in: (word, start cell, direction)."""
+    rng = np.random.default_rng(seed)
+    grid = [[alphabet[v] for v in rng.integers(0, len(alphabet), cols)] for _ in range(rows)]
+    for word, (r, c), (dr, dc) in placements:
+        for i, ch in enumerate(word):
+            grid[r + dr * i][c + dc * i] = ch
+    return ["".join(row) for row in grid]
+
+
+ARABIC_WORDS = ["كتاب", "قلم", "مدرسه", "شمس", "بحر", "نجم", "ثلج", "ظرف", "فيل"]
+# Expected on arabic_rows(): all found except the last one. Horizontal words run right to left.
+ARABIC_PLACEMENTS = [("كتاب", (0, 9), (0, -1)), ("قلم", (2, 7), (0, -1)), ("مدرسه", (1, 0), (1, 0)),
+                     ("شمس", (4, 8), (1, -1)), ("بحر", (9, 6), (0, -1)), ("نجم", (7, 9), (-1, 0)),
+                     ("ثلج", (3, 2), (1, 1)), ("ظرف", (8, 3), (0, 1))]
+
+
+def arabic_rows(seed: int = 0) -> list[str]:
+    from ar_wordsearch.arabic import LETTERS
+    return fill_grid(10, 10, ARABIC_PLACEMENTS, LETTERS, seed)
 
 
 def background(size: tuple[int, int] = (1280, 720), seed: int = 0) -> np.ndarray:

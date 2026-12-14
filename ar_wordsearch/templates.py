@@ -55,6 +55,38 @@ def load_templates(exclude_fonts: tuple[str, ...] = (), path: str = str(TEMPLATE
     return TemplateSet(letters, fonts, glyphs, unit_rows(glyphs), alphabet, index)
 
 
+def segment(gray: np.ndarray, rows: int, cols: int) -> tuple[np.ndarray, float, np.ndarray] | None:
+    """Ink of a top-down grid image: flatten the lighting, then one global threshold.
+    Returns (flattened gray, paper level, binary ink image) or None when there is no ink."""
+    h, w = gray.shape
+    ch, cw = h // rows, w // cols
+    flat = pp.normalize_background(gray, int(max(ch, cw) * 0.8) | 1)
+    _, otsu = cv2.threshold(flat, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    paper = cv2.mean(flat, mask=cv2.bitwise_not(otsu))[0]
+    ink = cv2.mean(flat, mask=otsu)[0]
+    if paper - ink < config.GLYPH_MIN_CONTRAST:
+        return None
+    # Otsu cuts at about half way between paper and ink, which drops thin or blurred strokes
+    # (the foot of a serif L, the diagonals of W). Threshold closer to the paper instead.
+    _, binary = cv2.threshold(flat, paper - config.GLYPH_INK_LEVEL * (paper - ink), 255, cv2.THRESH_BINARY_INV)
+    return flat, paper, binary
+
+
+def soft_mask(flat: np.ndarray, paper: float, letters: np.ndarray) -> np.ndarray:
+    """Gray-level ink mask (255 = full ink) of the pixels marked in `letters`.
+
+    Keeps the shading of the strokes instead of a hard 0/255 mask. A hard (or saturated) mask
+    throws away exactly the detail that separates R from P, Q from O or M from W in small
+    blurred cells. Scaled by the darkest ink so that nothing clips; NCC ignores the gain."""
+    hist = cv2.calcHist([flat], [0], None, [256], [0, 256]).ravel()
+    darkest = float(np.searchsorted(np.cumsum(hist), 0.002 * flat.size))
+    scale = 255.0 / max(paper - darkest, 1.0)
+    soft = cv2.convertScaleAbs(flat, alpha=-scale, beta=paper * scale)
+    # convertScaleAbs takes |x|: mask out pixels brighter than paper, and everything away from the letters
+    keep = cv2.bitwise_and(cv2.dilate(letters, np.ones((3, 3), np.uint8)), cv2.compare(flat, paper, cv2.CMP_LT))
+    return cv2.bitwise_and(soft, keep)
+
+
 def extract_glyphs(gray: np.ndarray, rows: int, cols: int
                    ) -> list[tuple[np.ndarray, tuple[int, int, int, int]] | None]:
     """Separate the letter from the background in every cell of a top-down grid image.
@@ -68,15 +100,10 @@ def extract_glyphs(gray: np.ndarray, rows: int, cols: int
     h, w = gray.shape
     ch, cw = h // rows, w // cols
     empty = [None] * (rows * cols)
-    flat = pp.normalize_background(gray, int(max(ch, cw) * 0.8) | 1)
-    _, otsu = cv2.threshold(flat, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    paper = cv2.mean(flat, mask=cv2.bitwise_not(otsu))[0]
-    ink = cv2.mean(flat, mask=otsu)[0]
-    if paper - ink < config.GLYPH_MIN_CONTRAST:
+    parts = segment(gray, rows, cols)
+    if parts is None:
         return empty
-    # Otsu cuts at about half way between paper and ink, which drops thin or blurred strokes
-    # (the foot of a serif L, the diagonals of W). Threshold closer to the paper instead.
-    _, binary = cv2.threshold(flat, paper - config.GLYPH_INK_LEVEL * (paper - ink), 255, cv2.THRESH_BINARY_INV)
+    flat, paper, binary = parts
     n, labels, stats, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
     x, y, bw, bh, area = (stats[:, i] for i in range(5))
     col, row = x // cw, y // ch
@@ -90,16 +117,7 @@ def extract_glyphs(gray: np.ndarray, rows: int, cols: int
     if not chosen.any():
         return empty
     letters = np.where(chosen, 255, 0).astype(np.uint8)[labels]
-    # Gray-level mask: keep the shading of the strokes instead of a hard 0/255 mask. A hard (or
-    # saturated) mask throws away exactly the detail that separates R from P, Q from O or M from W
-    # in small blurred cells. Scale by the darkest ink so that nothing clips; NCC ignores the gain.
-    hist = cv2.calcHist([flat], [0], None, [256], [0, 256]).ravel()
-    darkest = float(np.searchsorted(np.cumsum(hist), 0.002 * flat.size))
-    scale = 255.0 / max(paper - darkest, 1.0)
-    soft = cv2.convertScaleAbs(flat, alpha=-scale, beta=paper * scale)
-    # convertScaleAbs takes |x|: mask out pixels brighter than paper, and everything away from the letters
-    keep = cv2.bitwise_and(cv2.dilate(letters, np.ones((3, 3), np.uint8)), cv2.compare(flat, paper, cv2.CMP_LT))
-    soft = cv2.bitwise_and(soft, keep)
+    soft = soft_mask(flat, paper, letters)
     boxes: dict[int, list[int]] = {}                       # cell -> union box of its chosen components
     for i in np.nonzero(chosen)[0].tolist():
         x0, y0, x1, y1 = int(x[i]), int(y[i]), int(x[i] + bw[i]), int(y[i] + bh[i])

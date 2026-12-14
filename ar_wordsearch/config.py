@@ -44,3 +44,9 @@ VERIFY_REKEY_SHIFT = 1.5   # px; drift above this restarts the tracker from the 
 SHEET_GONE_FRACTION = 0.85 # more "covered" cells than this means the sheet is not there any more
 VERIFY_TRAVEL_PX = 60.0    # in TRACK: also correct drift once the corners have travelled this far ...
 VERIFY_MIN_GAP = 6         # ... but never more often than every this many frames (detector load <= 1/6)
+
+# ---- Arabic letters (B1) ----
+ARABIC_MARK_MIN_AREA = 0.0015  # a dot must cover at least this fraction of the cell (6 px in a 64 px cell)
+ARABIC_ABOVE_SPLIT = 0.40      # a mark is "above" when its center lies in the top 40 % of the body's box or higher
+ARABIC_RATIO_WEIGHT = 0.25     # score lost when the dot ink (relative to the body) does not fit the template at all
+ARABIC_COUNT_WEIGHT = 0.15     # score lost when the dot counts differ above and below
