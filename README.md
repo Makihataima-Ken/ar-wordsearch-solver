@@ -24,7 +24,7 @@ Developed and tested with Python 3.14, NumPy 2.5.5 and opencv-python 5.1.0.95 on
 | `--report PATH` | write a JSON report at exit (median FPS, time per stage, detector ratio, word results) |
 | `--max-frames N`, `--no-display` | for measurements and tests |
 
-Keys in the window: `q` / `Esc` quit, `Space` pause, `s` save the raw frame to `data/snapshots/`, `d` debug view, `r` forget the sheet and search again, `n` next path of each word (with `--free-path`).
+Close the window or press `q` / `Esc` to quit. Other keys: `Space` pause, `s` save the raw frame to `data/snapshots/`, `d` debug view, `r` forget the sheet and search again, `n` next path of each word (with `--free-path`).
 
 Try it without a camera: `python -m ar_wordsearch --source data/examples --words data/examples/words.txt`
 

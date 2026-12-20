@@ -82,6 +82,12 @@ def run(args) -> int:
                 key = cv2.waitKey(delay) & 0xFF
                 if key in (ord("q"), KEY_ESC):
                     break
+                try:
+                    if cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
+                        break
+                except cv2.error:
+                    # Some HighGUI backends raise when the window no longer exists.
+                    break
                 if key == KEY_SPACE:
                     paused = not paused
                 elif key == ord("s"):
