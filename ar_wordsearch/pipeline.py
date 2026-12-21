@@ -13,7 +13,7 @@ from .path_search import solve_paths
 from .overlay import CANVAS_CELL, STATE_COLORS, CanvasCache, draw_status_bar, mask_occluded, project_overlay
 from .reader import letters_of, read_grid
 from .search import solve
-from .stability import LetterVoter, SteadyGate, sheet_changed
+from .stability import FrameAverager, LetterVoter, SteadyGate, sheet_changed
 from .state_machine import Signals, State, next_state
 from .templates import TemplateSet
 from .tracker import CornerSmoother, PoseTracker, TrackResult
@@ -59,7 +59,12 @@ class Pipeline:
     LOCK    follow it with the tracker until it is steady and sharp.
     READ    read the letters on several frames, vote, search the words.
     TRACK   follow the sheet (no detection, no reading) and project the highlights.
-    LOST    tracking failed: try to get the sheet back for a few frames, else SEARCH."""
+    LOST    tracking failed: try to get the sheet back for a few frames, else SEARCH.
+
+    Every handler gets two gray images. `gray` is the frame as it came and is what the tracker
+    follows. `clean` is the mean of the last still frames (see stability.FrameAverager), with
+    less sensor noise: the detector, the reader and the occlusion mask look at that one. While
+    anything moves, the two are the same image."""
 
     def __init__(self, words: list[str], templates: TemplateSet, debug: bool = False, free_path: bool = False):
         self.words, self.templates, self.debug = list(words), templates, debug
@@ -69,6 +74,7 @@ class Pipeline:
         self.timer = StageTimer()
         self._frames = self._detections = self._solves = 0
         self._solved_letters = None
+        self._averager = FrameAverager()
         self.reset()
 
     # -- public ---------------------------------------------------------------------------
@@ -122,9 +128,11 @@ class Pipeline:
         self._frames += 1
         out = frame_bgr.copy()
         gray = pp.to_gray(frame_bgr)
+        with self.timer.stage("average"):
+            clean = self._averager.update(gray)
         handler = {State.SEARCH: self._search, State.LOCK: self._lock, State.READ: self._read,
                    State.TRACK: self._track, State.LOST: self._lost_step}[self.state]
-        signals = handler(frame_bgr, gray, out)
+        signals = handler(clean, gray, out)
         previous, self.state = self.state, next_state(self.state, signals)
         if self.state is State.SEARCH and previous is not State.SEARCH:
             self.reset()
@@ -165,30 +173,33 @@ class Pipeline:
 
     # -- helpers --------------------------------------------------------------------------
 
-    def _detect(self, frame_bgr: np.ndarray):
+    def _detect(self, clean: np.ndarray):
         self._detections += 1
         with self.timer.stage("detect"):
-            return detect_grid(frame_bgr)
+            return detect_grid(clean)
 
     def _update_tracker(self, gray: np.ndarray):
         with self.timer.stage("track"):
             return self._tracker.update(gray)
 
-    @staticmethod
-    def _sharpness(gray: np.ndarray, corners: np.ndarray) -> float:
-        """Sharpness of the grid area only (the background must not decide)."""
+    def _sharpness(self, clean: np.ndarray, corners: np.ndarray) -> float:
+        """Sharpness of the grid area only (the background must not decide), at full contrast
+        and without the part that is sensor noise: a dim frame is not blurred, and a noisy
+        blurred frame is not sharp."""
         x0, y0 = np.maximum(np.floor(corners.min(axis=0)).astype(int), 0)
         x1, y1 = np.ceil(corners.max(axis=0)).astype(int)
-        crop = gray[y0:y1, x0:x1]
-        return pp.sharpness(crop) if crop.size else 0.0
+        crop = clean[y0:y1, x0:x1]
+        if not crop.size:
+            return 0.0
+        return pp.sharpness(crop, self._averager.residual_noise, normalize=True)
 
     def _outline(self, out: np.ndarray, corners: np.ndarray) -> None:
         cv2.polylines(out, [np.round(corners).astype(np.int32)], True, STATE_COLORS[self.state], 2, cv2.LINE_AA)
 
     # -- states ---------------------------------------------------------------------------
 
-    def _search(self, frame_bgr, gray, out) -> Signals:
-        detection = self._detect(frame_bgr)
+    def _search(self, clean, gray, out) -> Signals:
+        detection = self._detect(clean)
         if detection is None:
             return Signals()
         self._tracker.start(gray, detection.corners)
@@ -197,22 +208,22 @@ class Pipeline:
         self._outline(out, detection.corners)
         return Signals(grid_detected=True)
 
-    def _lock(self, frame_bgr, gray, out) -> Signals:
+    def _lock(self, clean, gray, out) -> Signals:
         track = self._update_tracker(gray)
         if not track.ok:
             return Signals(track_ok=False)
         self._corners = track.corners
         self._outline(out, track.corners)
-        if not self._gate.update(track.corners, self._sharpness(gray, track.corners)):
+        if not self._gate.update(track.corners, self._sharpness(clean, track.corners)):
             return Signals()
         # steady and sharp: take exact corners from a fresh detection of this frame
-        detection = self._detect(frame_bgr)
+        detection = self._detect(clean)
         if detection is None:
             return Signals(track_ok=False)
         corners, shift = _align(detection.corners, track.corners)
         if shift > config.VERIFY_MAX_SHIFT:
             return Signals(track_ok=False)
-        layout = build_layout(gray, corners)
+        layout = build_layout(clean, corners)
         if layout is None:
             return Signals(track_ok=False)
         self._rows, self._cols, self._corners = layout.rows, layout.cols, corners
@@ -220,25 +231,25 @@ class Pipeline:
         self._voter = None
         return Signals(steady=True)
 
-    def _read(self, frame_bgr, gray, out) -> Signals:
+    def _read(self, clean, gray, out) -> Signals:
         track = self._update_tracker(gray)
         if not track.ok:
             return Signals(track_ok=False)
         self._corners = track.corners
         self._outline(out, track.corners)
-        if not self._gate.update(track.corners, self._sharpness(gray, track.corners)):
+        if not self._gate.update(track.corners, self._sharpness(clean, track.corners)):
             return Signals()                                    # moving or blurred: this frame is not read
         with self.timer.stage("read"):
             if self._voter is None:
                 # first read decides which side of the sheet is up
-                layout, reads, _ = choose_orientation(gray, make_layout(track.corners, self._rows, self._cols),
+                layout, reads, _ = choose_orientation(clean, make_layout(track.corners, self._rows, self._cols),
                                                       self.templates, self.words, self._solver)
                 self._rows, self._cols, self._corners = layout.rows, layout.cols, layout.corners
                 self._tracker.start(gray, layout.corners)
                 self._voter = LetterVoter(layout.rows, layout.cols)
             else:
                 layout = make_layout(track.corners, self._rows, self._cols)
-                reads = read_grid(warp_grid(gray, layout), layout, self.templates)
+                reads = read_grid(warp_grid(clean, layout), layout, self.templates)
             self._voter.add(reads)
         if not self._voter.ready:
             return Signals()
@@ -251,10 +262,10 @@ class Pipeline:
             self._solved_letters = self.letters
             self._solves += 1
         self._occlusion = OcclusionMask(self._rows, self._cols)
-        self._occlusion.set_reference(warp_grid(gray, layout, OCCLUSION_CELL))
+        self._occlusion.set_reference(warp_grid(clean, layout, OCCLUSION_CELL))
         return Signals(read_done=True)
 
-    def _track(self, frame_bgr, gray, out) -> Signals:
+    def _track(self, clean, gray, out) -> Signals:
         track = self._update_tracker(gray)
         if not track.ok:
             return Signals(track_ok=False)
@@ -264,17 +275,17 @@ class Pipeline:
         self._last_tracked = track.corners
         if self._since_verify >= config.VERIFY_EVERY:
             self._since_verify = 0
-            verdict = self._verify(frame_bgr, gray, track.corners, check_letters=True)
+            verdict = self._verify(clean, gray, track.corners, check_letters=True)
             if verdict is not None:
                 return verdict
             track = self._after_fix(track)
         elif self._travel >= config.VERIFY_TRAVEL_PX and self._since_fix >= config.VERIFY_MIN_GAP:
-            self._verify(frame_bgr, gray, track.corners, check_letters=False)   # motion adds drift: correct it
+            self._verify(clean, gray, track.corners, check_letters=False)   # motion adds drift: correct it
             track = self._after_fix(track)
         self._corners = self._smoother.update(track.corners)
         layout = make_layout(self._corners, self._rows, self._cols)
         with self.timer.stage("overlay"):
-            occluded = self._occlusion.update(warp_grid(gray, layout, OCCLUSION_CELL))
+            occluded = self._occlusion.update(warp_grid(clean, layout, OCCLUSION_CELL))
             if self._occlusion.fraction > config.SHEET_GONE_FRACTION:
                 return Signals(track_ok=False)                  # nothing of the sheet is visible there
             canvas = mask_occluded(self._highlights(), occluded, CANVAS_CELL)
@@ -287,10 +298,10 @@ class Pipeline:
         self._last_tracked = self._tracker.corners
         return TrackResult(True, self._tracker.corners, track.inliers, track.inlier_ratio, track.reproj_err)
 
-    def _verify(self, frame_bgr, gray, tracked: np.ndarray, check_letters: bool) -> Signals | None:
+    def _verify(self, clean, gray, tracked: np.ndarray, check_letters: bool) -> Signals | None:
         """Check while tracking: correct drift with one detection and, when asked, make sure the
         sheet still carries the letters that were read. None = all fine."""
-        detection = self._detect(frame_bgr)
+        detection = self._detect(clean)
         corners = tracked
         if detection is not None:
             aligned, shift = _align(detection.corners, tracked)
@@ -298,18 +309,18 @@ class Pipeline:
                 corners = aligned
                 if shift > config.VERIFY_REKEY_SHIFT:
                     self._tracker.start(gray, aligned)
-        if check_letters and self._different_sheet(gray, corners):
+        if check_letters and self._different_sheet(clean, corners):
             return Signals(sheet_changed=True)             # also when the stored read has become stale
         return None
 
-    def _different_sheet(self, gray: np.ndarray, corners: np.ndarray) -> bool:
+    def _different_sheet(self, clean: np.ndarray, corners: np.ndarray) -> bool:
         """True when the sheet must be read again: other letters than the stored ones, or cells
         counted as covered that are in fact clearly readable now."""
-        if not self._gate.is_sharp(self._sharpness(gray, corners)):
+        if not self._gate.is_sharp(self._sharpness(clean, corners)):
             return False
         layout = make_layout(corners, self._rows, self._cols)
         with self.timer.stage("read"):
-            fresh = read_grid(warp_grid(gray, layout), layout, self.templates)
+            fresh = read_grid(warp_grid(clean, layout), layout, self.templates)
         occluded = self._occlusion.mask if self._occlusion is not None else np.zeros((self._rows, self._cols), bool)
         if sheet_changed(self.letters, fresh, occluded):
             return True
@@ -320,16 +331,16 @@ class Pipeline:
         clear = sum(cell.confidence >= config.LOW_CONF for cell in covered)
         return len(covered) >= 2 and clear > 0.5 * len(covered)
 
-    def _lost_step(self, frame_bgr, gray, out) -> Signals:
+    def _lost_step(self, clean, gray, out) -> Signals:
         self._lost += 1
         if self._update_tracker(gray).ok:
             return Signals(track_ok=True)
-        detection = self._detect(frame_bgr)
+        detection = self._detect(clean)
         if detection is not None:
             aligned, _ = _align(detection.corners, self._corners)
-            layout = build_layout(gray, aligned)
+            layout = build_layout(clean, aligned)
             if layout is None or (layout.rows, layout.cols) != (self._rows, self._cols) \
-                    or self._different_sheet(gray, aligned):
+                    or self._different_sheet(clean, aligned):
                 return Signals(reset=True)                      # a grid is there, but not the one we know
             self._tracker.start(gray, aligned)
             self._smoother.reset()
