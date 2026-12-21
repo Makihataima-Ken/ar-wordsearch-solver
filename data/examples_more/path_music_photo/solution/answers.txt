@@ -1,0 +1,18 @@
+grid (row 0 first):
+RAQOUPUD
+HPCBSMYR
+TTVINEAP
+FPXGATGG
+EEIRTRIU
+TUOPARBU
+TFLNIVPN
+SFBBIOLI
+
+word: cells as (row, col), first letter first
+GUITAR: (3,6) (4,7) (4,6) (3,5) (3,4) (4,3)
+VIOLIN: (6,5) (7,4) (7,5) (7,6) (7,7) (6,7)
+PIANO: (5,3) (6,4) (5,4) (6,3) (5,2)
+DRUMS: (0,7) (1,7) (0,6) (1,5) (1,4)
+FLUTE: (7,1) (6,2) (5,1) (5,0) (4,0)
+HARP: (1,0) (0,1) (0,0) (1,1)
+TRUMPET: not on the sheet

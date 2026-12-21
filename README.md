@@ -32,6 +32,30 @@ Arabic sheet: `python -m ar_wordsearch --source data/examples_ar --words data/ex
 
 Free-path sheet: `python -m ar_wordsearch --source data/examples_path --words data/examples_path/words.txt --free-path` (details in `report/b2_free_path.md`).
 
+### More example sheets
+
+`data/examples_more/` holds nine more sheets, three per mode. Each folder has the image, its `words.txt` and `solution/` (answer key drawn from the ground truth, and `answers.txt` with the grid and the cells of every word). The last word of every list is not on the sheet and must stay gray. Folders ending in `_photo` show the sheet rotated and tilted on a desk.
+
+| Folder | Grid | Extra option |
+|---|---|---|
+| `en_animals` | 12×12, Arial | |
+| `en_space` | 15×15, Times, with grid lines | |
+| `en_kitchen_photo` | 8×8, Verdana, camera view | |
+| `ar_animals` | 10×10, Arial | `--lang ar` |
+| `ar_food` | 12×12, Tahoma | `--lang ar` |
+| `ar_nature_photo` | 8×8, camera view | `--lang ar` |
+| `path_sports` | 10×10 | `--free-path` |
+| `path_countries` | 12×12, Consolas | `--free-path` |
+| `path_music_photo` | 8×8, camera view | `--free-path` |
+
+```
+python -m ar_wordsearch --source data/examples_more/en_space --words data/examples_more/en_space/words.txt
+python -m ar_wordsearch --source data/examples_more/ar_food --words data/examples_more/ar_food/words.txt --lang ar
+python -m ar_wordsearch --source data/examples_more/path_sports --words data/examples_more/path_sports/words.txt --free-path
+```
+
+The Arabic lists use normal spelling (`أسد`, `شجرة`, `ذئب`); the program folds them to the 28 letters on the sheet. The sheets are written by `python -m tools.make_more_examples`, which also solves each one and compares it with the ground truth (needs the Windows fonts). To add a sheet, add an entry to `EXAMPLES` in that file.
+
 A missing or empty words file ends the program with exit code 2 and a one-line message.
 
 ## What is on screen
