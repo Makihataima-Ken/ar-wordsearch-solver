@@ -57,9 +57,40 @@ def clahe(gray: np.ndarray, clip: float = 2.0, tile: int = 8) -> np.ndarray:
     return cv2.createCLAHE(clipLimit=clip, tileGridSize=(tile, tile)).apply(gray)
 
 
-def sharpness(gray: np.ndarray) -> float:
-    """Variance of the Laplacian: drops sharply under defocus or motion blur."""
-    return float(cv2.Laplacian(gray, cv2.CV_64F).var())
+def contrast_span(gray: np.ndarray, low: float = 0.01, high: float = 0.99) -> tuple[float, float]:
+    """Gray levels below which `low` and `high` of the pixels lie: the darkest ink and the
+    brightest paper, ignoring a few outliers. Their distance is the contrast of the image."""
+    hist = cv2.calcHist([gray], [0], None, [256], [0, 256]).ravel()
+    total = np.cumsum(hist)
+    lo = float(np.searchsorted(total, low * total[-1]))
+    hi = float(np.searchsorted(total, high * total[-1]))
+    return lo, max(hi, lo)
+
+
+def stretch_contrast(gray: np.ndarray, min_span: float = config.STRETCH_MIN_SPAN) -> np.ndarray:
+    """Spread the gray levels over 0..255, so that thresholds given in gray levels mean the
+    same in a dim room as in daylight. An almost flat image (span below `min_span`) holds
+    nothing but noise and is returned as it is."""
+    lo, hi = contrast_span(gray)
+    if hi - lo < min_span:
+        return gray
+    table = np.clip((np.arange(256, dtype=np.float32) - lo) * (255.0 / (hi - lo)), 0, 255)
+    return cv2.LUT(gray, np.round(table).astype(np.uint8))
+
+
+def sharpness(gray: np.ndarray, noise_sigma: float = 0.0, normalize: bool = False) -> float:
+    """Variance of the Laplacian: drops sharply under defocus or motion blur.
+
+    Two things besides focus change that number, and both can be taken out:
+    - sensor noise of standard deviation `noise_sigma` adds 20 * sigma^2 (the Laplacian kernel
+      has the weights 1, 1, -4, 1, 1), which makes a noisy blurred frame look sharp;
+    - with `normalize` the result is scaled to full contrast, because the variance falls with
+      the square of the contrast and every dim frame would look blurred."""
+    value = float(cv2.Laplacian(gray, cv2.CV_64F).var()) - 20.0 * noise_sigma ** 2
+    if normalize:
+        lo, hi = contrast_span(gray)
+        value *= (255.0 / max(hi - lo, config.STRETCH_MIN_SPAN)) ** 2
+    return max(value, 0.0)
 
 
 def psnr(ref: np.ndarray, img: np.ndarray) -> float:

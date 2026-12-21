@@ -120,3 +120,43 @@ def test_clahe_raises_local_contrast():
     out = pp.clahe(low)
     assert out.shape == low.shape and out.dtype == np.uint8
     assert out.std() > 2 * low.std()
+
+
+# ---- low light ---------------------------------------------------------------------------------
+
+def test_stretch_contrast_gives_a_dim_image_the_full_range(sheet):
+    img = sheet[0]
+    dim = (img * 0.08).astype(np.uint8)                      # ink ~2, paper ~20
+    lo, hi = pp.contrast_span(dim)
+    assert hi - lo < 25
+    out = pp.stretch_contrast(dim)
+    assert out.dtype == np.uint8 and out.shape == dim.shape
+    lo, hi = pp.contrast_span(out)
+    assert lo < 10 and hi > 245
+    assert np.abs(pp.stretch_contrast(img).astype(int) - img).max() <= 30   # already full range: about the same
+
+
+def test_stretch_contrast_leaves_a_flat_image_alone():
+    flat = pp.add_gaussian_noise(np.full((100, 100), 120, np.uint8), 1, seed=0)
+    assert np.array_equal(pp.stretch_contrast(flat), flat)   # no contrast: nothing but noise to amplify
+
+
+def test_normalized_sharpness_does_not_depend_on_brightness(sheet):
+    img, corners = sheet
+    grid = _grid(img, corners)
+    dim = (grid * 0.1).astype(np.uint8)
+    assert pp.sharpness(dim) < 0.02 * pp.sharpness(grid)     # plain measure: a dim frame looks blurred
+    bright, dark = pp.sharpness(grid, normalize=True), pp.sharpness(dim, normalize=True)
+    assert 0.6 * bright < dark < 1.6 * bright
+
+
+def test_sharpness_without_the_noise_part_still_sees_blur(sheet):
+    img, corners = sheet
+    grid = _grid(img, corners)
+    blurred = pp.denoise(pp.denoise(grid, "gaussian", 9), "gaussian", 9)
+    noisy_blurred = pp.add_gaussian_noise(blurred, 10, seed=0)
+    assert pp.sharpness(noisy_blurred) > 10 * pp.sharpness(blurred)          # noise looks like detail
+    corrected = pp.sharpness(noisy_blurred, noise_sigma=10)
+    assert corrected < 0.1 * pp.sharpness(noisy_blurred)
+    assert corrected < 0.1 * pp.sharpness(grid)
+    assert pp.sharpness(np.full((50, 50), 90, np.uint8), noise_sigma=5) == 0.0   # never negative

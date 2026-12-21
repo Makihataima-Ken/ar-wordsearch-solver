@@ -170,3 +170,10 @@ def place_in_scene(sheet, corners, rot_deg=0.0, tilt_deg=0.0, scale=1.0, size=(1
     frame = (frame * (1 - alpha) + warped[:, :, None].astype(np.float32) * alpha).astype(np.uint8)
     frame_corners = cv2.perspectiveTransform(corners.reshape(-1, 1, 2).astype(np.float64), hom).reshape(-1, 2)
     return frame, frame_corners, hom
+
+
+def low_light(frame: np.ndarray, light: float, noise: float, seed: int = 0) -> np.ndarray:
+    """The frame as a camera sees it in a dim room: `light` times the brightness, plus sensor
+    noise of standard deviation `noise` gray levels (different for every `seed`)."""
+    rng = np.random.default_rng(seed)
+    return np.clip(frame.astype(np.float32) * light + rng.normal(0, noise, frame.shape), 0, 255).astype(np.uint8)
