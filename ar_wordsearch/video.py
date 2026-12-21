@@ -19,10 +19,20 @@ class SourceError(Exception):
 
 
 class VideoSource:
-    """Reads frames from a camera index, a video file or a folder of images."""
+    """Reads frames from a camera index, a video file or a folder of images.
 
-    def __init__(self, source: str | int, max_side: int = config.FRAME_MAX_SIDE):
+    `exposure` and `gain` fix those camera settings (camera sources only; None leaves the
+    camera's automatic control on). In a dim room the automatic control picks a long exposure,
+    which blurs every movement; a short fixed exposure with more gain gives sharp but noisy
+    frames, and noise is what the pipeline can remove. The values are passed to the driver
+    as they are and their meaning differs between drivers (on Windows the exposure is usually
+    a power of two in seconds: -6 is 1/64 s). Settings the camera did not take are listed in
+    `rejected`."""
+
+    def __init__(self, source: str | int, max_side: int = config.FRAME_MAX_SIDE,
+                 exposure: float | None = None, gain: float | None = None):
         self.max_side = max_side
+        self.rejected: list[str] = []
         self._cap = None
         self._files: list[str] = []
         self._next = 0
@@ -34,6 +44,7 @@ class VideoSource:
             self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
             if not self._cap.isOpened():
                 raise SourceError(f"cannot open camera {text}")
+            self._configure(exposure, gain)
         elif os.path.isdir(text):
             self.kind, self.is_live = "images", False
             self._files = sorted(os.path.join(text, f) for f in os.listdir(text)
@@ -47,6 +58,22 @@ class VideoSource:
             self._cap = cv2.VideoCapture(text)
             if not self._cap.isOpened():
                 raise SourceError(f"cannot open video file {text}")
+
+    def _configure(self, exposure: float | None, gain: float | None) -> None:
+        """Apply manual exposure and gain, and note what the camera refused."""
+        if exposure is not None:
+            # "manual" is 0.25 for some drivers and 1 for others; a driver ignores the value it
+            # does not know. The exposure itself is checked below.
+            for manual in (0.25, 1):
+                self._cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, manual)
+            self._set("exposure", cv2.CAP_PROP_EXPOSURE, exposure)
+        if gain is not None:
+            self._set("gain", cv2.CAP_PROP_GAIN, gain)
+
+    def _set(self, name: str, prop: int, value: float) -> None:
+        accepted = self._cap.set(prop, float(value))
+        if not accepted or abs(self._cap.get(prop) - value) > 0.5:
+            self.rejected.append(name)
 
     def read(self) -> tuple[bool, np.ndarray | None]:
         """Next frame as (True, BGR image), or (False, None) when the source has ended."""

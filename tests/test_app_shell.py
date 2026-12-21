@@ -97,3 +97,36 @@ def test_save_snapshot_writes_raw_frame(tmp_path):
     assert path.parent == tmp_path / "snaps" and path.name.startswith("snap_") and path.suffix == ".png"
     assert np.array_equal(cv2.imread(str(path)), frame)
     assert save_snapshot(frame, tmp_path / "snaps") != path      # never overwrites
+
+
+# ---- camera exposure and gain ------------------------------------------------------------------
+
+def _fake_source(seen, rejected=()):
+    class Source:
+        kind, is_live = "camera", True
+
+        def __init__(self, source, **settings):
+            seen.append(settings)
+            self.rejected = [name for name in rejected if name in settings]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def read(self):
+            return True, np.full((240, 320, 3), 200, np.uint8)
+    return Source
+
+
+def test_exposure_and_gain_options_reach_the_camera(monkeypatch, capsys):
+    import ar_wordsearch.app as app
+    seen = []
+    monkeypatch.setattr(app, "VideoSource", _fake_source(seen, rejected=["gain"]))
+    args = ["--words", WORDS, "--no-display", "--max-frames", "1"]
+    assert main(args + ["--exposure", "-6", "--gain", "40"]) == 0
+    assert seen == [{"exposure": -6.0, "gain": 40.0}]
+    assert "did not accept --gain 40" in capsys.readouterr().err
+    assert main(args) == 0
+    assert seen[1] == {}                                   # nothing asked: the camera stays automatic

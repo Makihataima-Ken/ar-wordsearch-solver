@@ -84,3 +84,53 @@ def test_fps_meter_median_and_rolling():
         now[0] -= 0.04
     assert meter.fps > 50
     assert meter.median_fps == pytest.approx(20)
+
+
+# ---- camera exposure and gain ------------------------------------------------------------------
+
+class FakeCamera:
+    """Stands in for cv2.VideoCapture: remembers what was set; `refuses` lists ignored properties."""
+
+    refuses: tuple = ()
+
+    def __init__(self, index):
+        self.values = {}
+
+    def isOpened(self):
+        return True
+
+    def set(self, prop, value):
+        if prop in self.refuses:
+            return False
+        self.values[prop] = value
+        return True
+
+    def get(self, prop):
+        return self.values.get(prop, 0.0)
+
+    def release(self):
+        pass
+
+
+def test_camera_keeps_automatic_exposure_unless_asked(monkeypatch):
+    monkeypatch.setattr(cv2, "VideoCapture", FakeCamera)
+    with VideoSource(0) as src:
+        assert src.kind == "camera" and src.rejected == []
+        assert set(src._cap.values) == {cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT}
+
+
+def test_camera_exposure_and_gain_are_passed_to_the_driver(monkeypatch):
+    monkeypatch.setattr(cv2, "VideoCapture", FakeCamera)
+    with VideoSource("0", exposure=-6, gain=40) as src:
+        assert src._cap.values[cv2.CAP_PROP_EXPOSURE] == -6
+        assert src._cap.values[cv2.CAP_PROP_GAIN] == 40
+        assert cv2.CAP_PROP_AUTO_EXPOSURE in src._cap.values        # automatic control switched off
+        assert src.rejected == []
+
+
+def test_camera_that_refuses_a_setting_is_reported(monkeypatch):
+    class Stubborn(FakeCamera):
+        refuses = (cv2.CAP_PROP_EXPOSURE,)
+    monkeypatch.setattr(cv2, "VideoCapture", Stubborn)
+    with VideoSource(0, exposure=-6, gain=40) as src:
+        assert src.rejected == ["exposure"]
