@@ -1,0 +1,191 @@
+{
+  "images": [
+    {
+      "image": "snap_20261223_123934.png",
+      "grid_found": true,
+      "letters": 144,
+      "size": [
+        12,
+        12
+      ],
+      "correct": 116,
+      "accuracy": 0.8055555555555556,
+      "words_found": [
+        "تفاح",
+        "موز",
+        "عنب",
+        "خبز",
+        "ارز",
+        "تمر",
+        "برتقال",
+        "ليمون",
+        "رمان",
+        "جبن",
+        "عسل"
+      ]
+    },
+    {
+      "image": "snap_20261223_123938.png",
+      "grid_found": true,
+      "letters": 144,
+      "size": [
+        12,
+        12
+      ],
+      "correct": 121,
+      "accuracy": 0.8402777777777778,
+      "words_found": [
+        "تفاح",
+        "موز",
+        "عنب",
+        "خبز",
+        "برتقال",
+        "ليمون",
+        "رمان",
+        "جبن",
+        "عسل"
+      ]
+    },
+    {
+      "image": "snap_20261223_123942.png",
+      "grid_found": true,
+      "letters": 144,
+      "size": [
+        12,
+        12
+      ],
+      "correct": 138,
+      "accuracy": 0.9583333333333334,
+      "words_found": [
+        "تفاح",
+        "موز",
+        "عنب",
+        "خبز",
+        "ارز",
+        "تمر",
+        "برتقال",
+        "ليمون",
+        "رمان",
+        "جبن",
+        "عسل"
+      ]
+    },
+    {
+      "image": "snap_20261223_123946.png",
+      "grid_found": true,
+      "letters": 144,
+      "size": [
+        12,
+        12
+      ],
+      "correct": 135,
+      "accuracy": 0.9375,
+      "words_found": [
+        "تفاح",
+        "موز",
+        "عنب",
+        "خبز",
+        "ارز",
+        "تمر",
+        "برتقال",
+        "ليمون",
+        "رمان",
+        "عسل"
+      ]
+    },
+    {
+      "image": "snap_20261223_123949.png",
+      "grid_found": true,
+      "letters": 144,
+      "size": [
+        12,
+        12
+      ],
+      "correct": 135,
+      "accuracy": 0.9375,
+      "words_found": [
+        "موز",
+        "عنب",
+        "خبز",
+        "ارز",
+        "برتقال",
+        "ليمون",
+        "رمان",
+        "جبن",
+        "عسل"
+      ]
+    },
+    {
+      "image": "snap_20261223_124032.png",
+      "grid_found": true,
+      "letters": 225,
+      "size": [
+        15,
+        15
+      ],
+      "correct": 171,
+      "accuracy": 0.76,
+      "words_found": [
+        "COMET",
+        "ORBIT",
+        "ROCKET",
+        "TELESCOPE",
+        "METEOR"
+      ]
+    },
+    {
+      "image": "snap_20261223_124037.png",
+      "grid_found": true,
+      "letters": 225,
+      "size": [
+        15,
+        15
+      ],
+      "correct": 188,
+      "accuracy": 0.8355555555555556,
+      "words_found": [
+        "ROCKET",
+        "SATURN",
+        "ASTEROID",
+        "TELESCOPE"
+      ]
+    },
+    {
+      "image": "snap_20261223_124041.png",
+      "grid_found": true,
+      "letters": 225,
+      "size": [
+        15,
+        15
+      ],
+      "correct": 200,
+      "accuracy": 0.8888888888888888,
+      "words_found": [
+        "PLANET",
+        "ROCKET",
+        "SATURN",
+        "NEBULA",
+        "ASTEROID",
+        "ECLIPSE"
+      ]
+    },
+    {
+      "image": "snap_20261223_124045.png",
+      "grid_found": true,
+      "letters": 225,
+      "size": [
+        15,
+        15
+      ],
+      "correct": 193,
+      "accuracy": 0.8577777777777778,
+      "words_found": [
+        "GALAXY",
+        "ORBIT",
+        "SATURN",
+        "ECLIPSE"
+      ]
+    }
+  ],
+  "overall_accuracy": 0.8623456790123457
+}

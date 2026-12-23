@@ -263,13 +263,15 @@ class Pipeline:
             if self._voter is None:
                 # first read decides which side of the sheet is up
                 layout, reads, _ = choose_orientation(clean, make_layout(track.corners, self._rows, self._cols),
-                                                      self.templates, self.words, self._solver)
+                                                      self.templates, self.words, self._solver,
+                                                      self._averager.residual_noise)
                 self._rows, self._cols, self._corners = layout.rows, layout.cols, layout.corners
                 self._tracker.start(gray, layout.corners)
                 self._voter = LetterVoter(layout.rows, layout.cols)
             else:
                 layout = make_layout(track.corners, self._rows, self._cols)
-                reads = read_grid(warp_grid(clean, layout), layout, self.templates)
+                reads = read_grid(warp_grid(clean, layout), layout, self.templates,
+                                  noise=self._averager.residual_noise)
             self._voter.add(reads)
         if not self._voter.ready:
             return Signals()
@@ -340,7 +342,7 @@ class Pipeline:
             return False
         layout = make_layout(corners, self._rows, self._cols)
         with self.timer.stage("read"):
-            fresh = read_grid(warp_grid(clean, layout), layout, self.templates)
+            fresh = read_grid(warp_grid(clean, layout), layout, self.templates, noise=self._averager.residual_noise)
         occluded = self._occlusion.mask if self._occlusion is not None else np.zeros((self._rows, self._cols), bool)
         if sheet_changed(self.letters, fresh, occluded):
             return True

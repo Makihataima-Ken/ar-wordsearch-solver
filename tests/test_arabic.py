@@ -5,9 +5,10 @@ import numpy as np
 import pytest
 
 from ar_wordsearch import arabic
-from ar_wordsearch.arabic import (DOTS, LETTERS, load_arabic_templates, normalize_word, read_cell_arabic,
-                                  split_body_dots)
+from ar_wordsearch.arabic import (DOTS, LETTERS, extract_arabic, load_arabic_templates, normalize_word,
+                                  read_cell_arabic, split_body_dots)
 from ar_wordsearch.__main__ import main
+from ar_wordsearch.grid_layout import make_layout
 from ar_wordsearch.overlay import color_for, draw_status_bar
 from ar_wordsearch.pipeline import solve_still
 from ar_wordsearch.reader import letters_of, read_grid
@@ -15,7 +16,8 @@ from ar_wordsearch.search import find_exact, load_words
 from ar_wordsearch.state_machine import State
 from ar_wordsearch.types import WordResult
 from tests.helpers import centered_cell
-from tests.synth import ARABIC_WORDS, arabic_rows, place_in_scene, render_sheet
+from tests.synth import (ARABIC_WORDS, arabic_rows, more_example, place_in_scene, render_sheet, webcam_cell,
+                         webcam_view)
 
 TEMPLATE_FONTS = ["arialbd.ttf", "tahomabd.ttf", "timesbd.ttf", "segoeuib.ttf", "calibrib.ttf", "courbd.ttf"]
 OTHER_FONTS = ["arial.ttf", "tahoma.ttf", "segoeui.ttf"]
@@ -52,7 +54,7 @@ def test_split_body_dots_counts(letter, dots, font):
     mask, bbox, above, below = split_body_dots(centered_cell(letter, font))
     assert (above, below) == dots
     x, y, w, h = bbox
-    assert mask.shape == (64, 64) and w > 4 and h > 4
+    assert mask.shape == (80, 80) and w > 4 and h > 4               # the cell and a margin of 12 % (8 px) around it
     assert mask[y:y + h, x:x + w].max() > 200
 
 
@@ -144,3 +146,43 @@ def test_app_solves_an_arabic_video_with_lang_ar(tmp_path):
     assert data["final_state"] == "TRACK"
     assert data["words"] == {normalize_word(w): ("missing" if w == "فيل" else "found")
                              for w in ["كتاب", "قلم", "مدرسة", "شمس", "بحر", "نجم", "ثلج", "ظرف", "فيل"]}
+
+
+@pytest.mark.parametrize("letter", "تثجخذزشضظغفقن")
+def test_dots_seen_through_a_webcam_are_counted(letter):
+    """Tahoma Bold has small dots. In a 36 px webcam cell they come out much lighter than the
+    letter body; they must still be found on the right side. (Dots that run into one blob may
+    count as one; their amount of ink tells the letters apart.)"""
+    cell = webcam_cell(centered_cell(letter, "tahomabd.ttf"), 36, 0.9)
+    _, _, above, below = split_body_dots(cell)
+    assert (above > 0, below > 0) == tuple(n > 0 for n in DOTS[letter])
+    assert read_cell_arabic(cell, load_arabic_templates()).letter == letter
+
+
+def test_wide_letter_reaching_over_its_cell_border_is_read():
+    """Wide letters (ش ض س ص) fill almost the whole cell; on a bent sheet the grid warp is a few
+    pixels off and the letter reaches into the next cell. It still belongs to its own cell."""
+    image = np.full((64, 128), 250, np.uint8)
+    image[:, :64] = centered_cell("ش", "tahomabd.ttf")
+    image = np.roll(image, 6, axis=1)                         # shifted right: reaches into cell 2
+    ink = np.nonzero((image < 128).any(axis=0))[0]
+    assert 64 <= ink.max() < 70                                # the setup really crosses the border, a little
+    first, second = extract_arabic(image, 1, 2)
+    assert first is not None and second is None
+    layout = make_layout(np.float32([[0, 0], [128, 0], [128, 64], [0, 64]]), 1, 2)
+    assert letters_of(read_grid(image, layout, load_arabic_templates())) == ["ش?"]
+
+
+def test_tahoma_sheet_seen_through_a_webcam_is_solved():
+    """data/examples_more/ar_food (12x12, Tahoma Bold) held so that a cell is 40 px wide."""
+    rows, words_file = more_example("ar_food")
+    sheet, corners = render_sheet(rows, cell_px=90, frame_px=10, font="tahomabd.ttf", center=True)
+    frame = webcam_view(sheet, corners, len(rows[0]), cell_px=40)
+    words = load_words(words_file)
+    layout, reads, results = solve_still(frame, words, load_arabic_templates())
+    got = letters_of(reads)
+    right = sum(a == b for g, r in zip(got, rows) for a, b in zip(g, r))
+    assert right >= 0.95 * len(rows) * len(rows[0])
+    status = {r.word: r.status for r in results}
+    assert status.pop(words[-1]) == "missing"
+    assert set(status.values()) == {"found"}

@@ -19,7 +19,13 @@ EDGE_MIN_RISE_ABS = 3.0    # ... and never fewer gray levels than this
 
 # ---- letter reading and search (T3) ----
 GLYPH_MIN_AREA = 0.015     # components smaller than this fraction of the cell are noise
-GLYPH_INK_LEVEL = 0.5      # a pixel is ink when it is this fraction of the way from paper to ink
+GLYPH_INK_LEVEL = 0.5      # a pixel is ink when it is this fraction of the way from paper to ink ...
+GLYPH_PEAK_RADIUS = 0.03   # ... or, near a lighter stroke, half as dark as the darkest pixel this far around (fraction of the cell)
+GLYPH_FAINT_LEVEL = 0.15   # ... but never lighter than this fraction of the way from paper to ink
+GLYPH_SEED_LEVEL = 0.2     # a piece of ink counts only if it is this dark somewhere (sensor noise is not)
+GLYPH_FAINT_WIDTH = 0.12   # ink that holds a disk of this radius (fraction of the cell) is a thick stroke or a mark on the paper,
+GLYPH_MARK_LIGHT_SHARE = 0.2  # ... a mark (a highlighter band, a shadow) when this share of it is light ink: only its dark core is ink
+GLYPH_EVEN_RADIUS = 0.12   # Latin letters: each ink pixel is matched relative to the darkest letter pixel this far around
 GLYPH_MIN_CONTRAST = 60    # gray range a cell needs before it can hold a letter
 LOW_CONF = 0.90            # a read below this confidence may be substituted in tolerant search
 LOW_MARGIN = 0.05          # ... or a read whose best two candidates are this close
@@ -56,3 +62,4 @@ ARABIC_MARK_MIN_AREA = 0.0015  # a dot must cover at least this fraction of the 
 ARABIC_ABOVE_SPLIT = 0.40      # a mark is "above" when its center lies in the top 40 % of the body's box or higher
 ARABIC_RATIO_WEIGHT = 0.25     # score lost when the dot ink (relative to the body) does not fit the template at all
 ARABIC_COUNT_WEIGHT = 0.15     # score lost when the dot counts differ above and below
+ARABIC_OVERHANG = 0.12         # a wide letter may reach this far over its cell border (fraction of the cell)

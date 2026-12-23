@@ -9,4 +9,13 @@
           "PERDTESIJL", "IRVRTFDSSS", "XUILGLDIRW", "EXICSBTVGP", "LFVRRENROC"]}
 ```
 
+   A snapshot of another sheet also names its words file, which picks the reader (Latin or Arabic):
+
+```json
+{"rows": ["..."], "words": "data/examples_more/en_space/words.txt"}
+```
+
 4. Run `python -m experiments.exp_snapshots` → `results/snapshots.json`.
+
+The snapshots here (ar_food and en_space, taken with a laptop webcam) are also regression tests:
+`tests/test_snapshots.py` reads them and checks the share of letters and words it gets right.
