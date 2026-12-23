@@ -22,6 +22,7 @@ Developed and tested with Python 3.14, NumPy 2.5.5 and opencv-python 5.1.0.95 on
 | `--mirror` | the camera delivers a mirror image: flip every frame before processing |
 | `--exposure N` | fixed camera exposure instead of automatic (driver units; on Windows usually log2 seconds, `-6` = 1/64 s). A short exposure avoids motion blur in a dim room |
 | `--gain N` | fixed camera gain (driver units); raise it together with a short `--exposure` |
+| `--camera-size WxH` | ask the camera for another frame size than 1280x720, e.g. `1920x1080`: more pixels per letter read better when the cells are small (a 15 × 15 sheet, or one held far away). Costs speed; a camera that cannot give the size says so at start |
 | `--debug` | start with the debug view on |
 | `--report PATH` | write a JSON report at exit (median FPS, time per stage, detector ratio, word results) |
 | `--max-frames N`, `--no-display` | for measurements and tests |

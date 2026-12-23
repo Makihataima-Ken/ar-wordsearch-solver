@@ -27,12 +27,18 @@ class VideoSource:
     frames, and noise is what the pipeline can remove. The values are passed to the driver
     as they are and their meaning differs between drivers (on Windows the exposure is usually
     a power of two in seconds: -6 is 1/64 s). Settings the camera did not take are listed in
-    `rejected`."""
+    `rejected`.
+
+    `size` (width, height) asks a camera for another frame size than 1280x720; frames that
+    size are then kept whole. More pixels per grid cell read better (a sheet held at the same
+    distance); the camera may give a smaller size, and `size` is then what it gives."""
 
     def __init__(self, source: str | int, max_side: int = config.FRAME_MAX_SIDE,
-                 exposure: float | None = None, gain: float | None = None):
-        self.max_side = max_side
+                 exposure: float | None = None, gain: float | None = None,
+                 size: tuple[int, int] | None = None):
+        self.max_side = max(max_side, *size) if size else max_side
         self.rejected: list[str] = []
+        self.size: tuple[int, int] | None = None
         self._cap = None
         self._files: list[str] = []
         self._next = 0
@@ -40,10 +46,12 @@ class VideoSource:
         if isinstance(source, int) or text.isdigit():
             self.kind, self.is_live = "camera", True
             self._cap = cv2.VideoCapture(int(text))
-            self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-            self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+            width, height = size or (1280, 720)
+            self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+            self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
             if not self._cap.isOpened():
                 raise SourceError(f"cannot open camera {text}")
+            self.size = (int(self._cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(self._cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
             self._configure(exposure, gain)
         elif os.path.isdir(text):
             self.kind, self.is_live = "images", False

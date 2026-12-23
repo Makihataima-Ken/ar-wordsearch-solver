@@ -58,7 +58,9 @@ class Pipeline:
     SEARCH  detect the grid in the whole frame.
     LOCK    follow it with the tracker until it is steady and sharp.
     READ    read the letters on several frames, vote, search the words.
-    TRACK   follow the sheet (no detection, no reading) and project the highlights.
+    TRACK   follow the sheet and project the highlights. Every VERIFY_EVERY frames one detection
+            corrects drift and one read checks the sheet; on a steady frame that read also votes,
+            so letters read wrong at first are corrected over time.
     LOST    tracking failed: try to get the sheet back for a few frames, else SEARCH.
 
     Every handler gets two gray images. `gray` is the frame as it came and is what the tracker
@@ -73,7 +75,7 @@ class Pipeline:
         self._solver = solve_paths if free_path else solve
         self._choice: dict[str, int] = {}          # free-path: which of a word's paths is shown
         self.timer = StageTimer()
-        self._frames = self._detections = self._solves = 0
+        self._frames = self._detections = self._solves = self._updates = 0
         self._solved_letters = None
         self._averager = FrameAverager()
         self.reset()
@@ -140,9 +142,11 @@ class Pipeline:
     @property
     def stats(self) -> dict:
         return {"frames": self._frames, "full_detections": self._detections, "solves": self._solves,
-                "stage_ms": self.timer.summary()}
+                "updates": self._updates, "stage_ms": self.timer.summary()}
 
     def process(self, frame_bgr: np.ndarray, fps: float = 0.0) -> np.ndarray:
+        if self.state is State.TRACK and self._voter is None:
+            self.reset()                       # solved from a still image: nothing to track or vote with
         self._frames += 1
         out = frame_bgr.copy()
         gray = pp.to_gray(frame_bgr)
@@ -293,11 +297,13 @@ class Pipeline:
             return Signals(track_ok=False)
         self._since_verify += 1
         self._since_fix += 1
-        self._travel += float(np.linalg.norm(track.corners - self._last_tracked, axis=1).mean())
+        step = float(np.linalg.norm(track.corners - self._last_tracked, axis=1).mean())
+        self._travel += step
         self._last_tracked = track.corners
         if self._since_verify >= config.VERIFY_EVERY:
             self._since_verify = 0
-            verdict = self._verify(clean, gray, track.corners, check_letters=True)
+            verdict = self._verify(clean, gray, track.corners, check_letters=True,
+                                   vote=step <= config.STEADY_MOVE_PX)
             if verdict is not None:
                 return verdict
             track = self._after_fix(track)
@@ -320,9 +326,10 @@ class Pipeline:
         self._last_tracked = self._tracker.corners
         return TrackResult(True, self._tracker.corners, track.inliers, track.inlier_ratio, track.reproj_err)
 
-    def _verify(self, clean, gray, tracked: np.ndarray, check_letters: bool) -> Signals | None:
+    def _verify(self, clean, gray, tracked: np.ndarray, check_letters: bool, vote: bool = False) -> Signals | None:
         """Check while tracking: correct drift with one detection and, when asked, make sure the
-        sheet still carries the letters that were read. None = all fine."""
+        sheet still carries the letters that were read; with `vote` (a steady frame) that read is
+        added to the letter votes. None = all fine."""
         detection = self._detect(clean)
         corners = tracked
         if detection is not None:
@@ -331,18 +338,41 @@ class Pipeline:
                 corners = aligned
                 if shift > config.VERIFY_REKEY_SHIFT:
                     self._tracker.start(gray, aligned)
-        if check_letters and self._different_sheet(clean, corners):
-            return Signals(sheet_changed=True)             # also when the stored read has become stale
+        if check_letters:
+            fresh = self._fresh_read(clean, corners)
+            if self._different_sheet(fresh):
+                return Signals(sheet_changed=True)         # also when the stored read has become stale
+            if vote and fresh is not None:
+                self._add_votes(fresh)
         return None
 
-    def _different_sheet(self, clean: np.ndarray, corners: np.ndarray) -> bool:
-        """True when the sheet must be read again: other letters than the stored ones, or cells
-        counted as covered that are in fact clearly readable now."""
+    def _fresh_read(self, clean: np.ndarray, corners: np.ndarray) -> list[list[CellRead]] | None:
+        """A read of the grid at `corners`, or None when the frame is not sharp enough."""
         if not self._gate.is_sharp(self._sharpness(clean, corners)):
-            return False
+            return None
         layout = make_layout(corners, self._rows, self._cols)
         with self.timer.stage("read"):
-            fresh = read_grid(warp_grid(clean, layout), layout, self.templates, noise=self._averager.residual_noise)
+            return read_grid(warp_grid(clean, layout), layout, self.templates, noise=self._averager.residual_noise)
+
+    def _add_votes(self, fresh: list[list[CellRead]]) -> None:
+        """Vote with a read made while tracking (covered cells left out); search the words again
+        when a letter changes."""
+        self._voter.add(fresh, skip=self._occlusion.mask if self._occlusion is not None else None)
+        self._reads = self._voter.result()
+        letters = letters_of(self._reads)
+        if letters != self.letters:
+            with self.timer.stage("solve"):
+                results = self._solver(self._reads, self.words)
+            if results != self.results:
+                self.results, self._choice = results, {}
+            self.letters = self._solved_letters = letters
+            self._updates += 1
+
+    def _different_sheet(self, fresh: list[list[CellRead]] | None) -> bool:
+        """True when the sheet must be read again: a fresh read shows other letters than the
+        stored ones, or cells counted as covered are in fact clearly readable now."""
+        if fresh is None:
+            return False
         occluded = self._occlusion.mask if self._occlusion is not None else np.zeros((self._rows, self._cols), bool)
         if sheet_changed(self.letters, fresh, occluded):
             return True
@@ -362,7 +392,7 @@ class Pipeline:
             aligned, _ = _align(detection.corners, self._corners)
             layout = build_layout(clean, aligned)
             if layout is None or (layout.rows, layout.cols) != (self._rows, self._cols) \
-                    or self._different_sheet(clean, aligned):
+                    or self._different_sheet(self._fresh_read(clean, aligned)):
                 return Signals(reset=True)                      # a grid is there, but not the one we know
             self._tracker.start(gray, aligned)
             self._smoother.reset()

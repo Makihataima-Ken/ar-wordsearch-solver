@@ -116,37 +116,52 @@ class SteadyGate:
 
 
 class LetterVoter:
-    """Combine several reads of the grid: per cell, the candidate scores are summed and the
-    letter with the highest sum wins. A cell that flickers between O and Q settles on the
-    letter that is ahead over all frames."""
+    """Combine several reads of the grid. Per cell, the letter read first most often wins; a tie
+    goes to the higher summed score. A cell that flickers between O and Q settles on the letter
+    that is ahead over all reads.
+
+    Counting first places, not summing scores: a read keeps only its three best letters, and a
+    blurred frame that loses a dot or a thin stroke may not list the true letter at all. Summed
+    scores then favor the simpler letter (د over ذ) even when most reads saw the dot.
+    The confidence of the winner is its mean score over the reads of that cell."""
 
     def __init__(self, rows: int, cols: int, needed: int = config.VOTE_READS):
         self.rows, self.cols, self.needed = rows, cols, needed
         self.count = 0
         self._sums = [[{} for _ in range(cols)] for _ in range(rows)]
+        self._firsts = [[{} for _ in range(cols)] for _ in range(rows)]
+        self._reads = np.zeros((rows, cols), np.int32)
 
     @property
     def ready(self) -> bool:
         return self.count >= self.needed
 
-    def add(self, reads: list[list[CellRead]]) -> None:
+    def add(self, reads: list[list[CellRead]], skip: np.ndarray | None = None) -> None:
+        """Add one read of the grid. Cells marked in `skip` (covered by a hand) are left out."""
         for r in range(self.rows):
             for c in range(self.cols):
-                sums = self._sums[r][c]
-                for letter, score in reads[r][c].candidates:
+                if skip is not None and skip[r, c]:
+                    continue
+                cell, sums = reads[r][c], self._sums[r][c]
+                for letter, score in cell.candidates:
                     sums[letter] = sums.get(letter, 0.0) + score
+                if cell.candidates:
+                    firsts = self._firsts[r][c]
+                    firsts[cell.letter] = firsts.get(cell.letter, 0) + 1
+                self._reads[r, c] += 1
         self.count += 1
 
     def result(self) -> list[list[CellRead]]:
         out = []
-        for row in self._sums:
+        for r in range(self.rows):
             line = []
-            for sums in row:
+            for c in range(self.cols):
+                sums, firsts = self._sums[r][c], self._firsts[r][c]
                 if not sums:
                     line.append(UNKNOWN)
                     continue
-                best = sorted(sums.items(), key=lambda kv: -kv[1])[:3]
-                candidates = tuple((letter, total / self.count) for letter, total in best)
+                best = sorted(sums, key=lambda letter: (-firsts.get(letter, 0), -sums[letter]))[:3]
+                candidates = tuple((letter, sums[letter] / self._reads[r, c]) for letter in best)
                 line.append(CellRead(candidates[0][0], candidates[0][1], candidates))
             out.append(line)
         return out

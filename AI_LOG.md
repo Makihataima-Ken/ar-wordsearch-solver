@@ -186,3 +186,21 @@ Tool for this entry: Claude Code (Claude Opus 5.5).
   - The light levels turned the highlighter bands of the solution images into ink (4 and 1 of 9 words). Three attempts to find the bands (opening the light ink alone, closing it first, the share of light pixels near dark strokes) either left pieces between the letters or merged Times hairlines into "bands" (en_space back to 0.66). The kept rule: an area of everything at least faintly dark, wider than a disk of 0.12 cell, is a mark when a fifth of it is light ink; thick strokes are wide too but their soft edges are not ink.
 - **Measured:** snapshots (`experiments/exp_snapshots.py`) 0.577 → 0.862 of the letters; ar_food 0.50–0.54 → 0.81–0.96 per frame, en_space 0.58–0.67 → 0.76–0.89; of the words on the sheets, 50 of 55 (ar_food) and 19 of 44 (en_space) are found or marked uncertain from a single frame. Simulated sheets: ar_food at 40 px 93 → 8 cells wrong, en_space at 32 px 43 → 6.
 - **Known limits:** en_space at 31 px per cell with glare stays near 0.8 of the letters (frame 124032 is very soft); hold the sheet closer and flat. Small losses at the smallest cells (ar_animals at 26 px 7 → 13 errors, path_sports at 24 px 0 → 4, en_animals at 20 px 10 → 12), and a lone Times D at 32 px with blur 1.0 reads as O. Not tried with the live camera after the change.
+
+## Votes over time and a larger camera frame (ar_food, en_space)
+
+Tool for this entry: Claude Code (Claude Opus 5.5).
+
+- **Requested:** ar_food and en_space are now found except for one word that is missing or marked uncertain; look for further ways to improve them.
+- **Found:**
+  - The missing word is the one each list holds on purpose that is not on the sheet (بطيخ, UNICORN; see `tools/make_more_examples.py`).
+  - On the snapshots, en_space reads almost every cell below the 0.90 confidence; the words that fail need three or more letters corrected, more than the tolerant search allows. Loosening the search is not an option: it already accepts some three-letter Arabic words of other lists as "uncertain" (بحر, جبل, صقر).
+  - The voter lost information: a read keeps only its three best letters, and a frame that loses a dot (ذ read as د) often does not list the true letter at all, so summed scores favored the simpler letter even when most frames saw the dot.
+  - The five votes of the READ state come from back-to-back frames (each the mean of the last four), so they share their errors.
+- **Accepted:**
+  - `LetterVoter`: per cell, the letter read first most often wins, ties go to the higher summed score; reads are counted per cell and covered cells can be left out. On every subset of the snapshots of a sheet: ar_food 12.3 → 8.0 wrong cells, words found 219 → 239 (uncertain 63 → 43); en_space 22.9 → 20.0, found 55 → 64; fewer words of other lists accepted (51 → 43). All frames together: ar_food 11 → 3 wrong cells, en_space 21 → 13.
+  - While tracking, the read of the periodic check (every `VERIFY_EVERY` frames) also votes when the frame is steady, leaving out covered cells; the words are searched again when a letter changes (`stats["updates"]`). A sheet solved from a still image starts a new search when live frames follow (it crashed before: no occlusion reference).
+  - `--camera-size WxH`: asks the camera for a larger frame and keeps it whole (frames were cut to 1280 px). In the simulation en_space reads 6 letters wrong at 32 px per cell and none at 40 px. A tracking frame at 1920x1080 took 22 ms against 13 ms at 1280x720.
+  - Tests first: voter (majority over summed scores, skipped cells), reads while tracking correcting a letter misread at first, still image then live frames, camera size passed and reported.
+- **Rejected:** reading with the sheet's font only (en_space 7–13 letters worse per frame: the other fonts stand in for blurred shapes); stronger smoothing of glyphs and templates (no change within ±0.005); scoring every placement of a word by its summed score gaps (single frames do not separate placed words from words of other lists).
+- **Known limits:** ت and ث (two or three blurred dots) stay hard to tell apart; Times letters at 31 px per cell lose thin strokes (T read as J or I, L as I, E as F). `--camera-size` was not tried with a camera: a webcam may give 1920x1080 only at a low frame rate.

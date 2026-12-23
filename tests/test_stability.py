@@ -56,6 +56,27 @@ def test_voter_handles_unknown_reads():
     assert k.letter == "K" and u == unknown
 
 
+def test_voter_follows_the_letter_most_reads_agree_on():
+    """A faint dot lost in two of five frames: those reads do not even list ذ among their three
+    best letters, so summed scores would favor د. The three reads that see the dot win."""
+    dal = read("د", .96, ("ز", .60), ("ر", .50))
+    thal = read("ذ", .85, ("د", .75), ("ظ", .60))
+    voter = LetterVoter(1, 1, needed=5)
+    for cell in (dal, dal, thal, thal, thal):
+        voter.add([[cell]])
+    (cell,), = voter.result()
+    assert cell.letter == "ذ" and abs(cell.confidence - .51) < 1e-6      # mean score over the five reads
+
+
+def test_voter_skips_cells_and_counts_reads_per_cell():
+    voter = LetterVoter(1, 2, needed=2)
+    voter.add([[read("K", .9), read("A", .8)]])
+    voter.add([[read("X", .7), read("A", .9)]], skip=np.array([[True, False]]))
+    (k, a), = voter.result()
+    assert k.letter == "K" and abs(k.confidence - .9) < 1e-6              # the skipped read is not an absent one
+    assert a.letter == "A" and abs(a.confidence - .85) < 1e-6
+
+
 def test_sheet_changed_logic():
     rows = ["ABCDEFGHIJ"] * 10
     none = np.zeros((10, 10), bool)

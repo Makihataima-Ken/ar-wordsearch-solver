@@ -203,13 +203,19 @@ def run(args) -> int:
         _print(f"warning: {message}", error=True)
     camera = {name: value for name in ("exposure", "gain")
               if (value := getattr(args, name, None)) is not None}
+    if getattr(args, "camera_size", None):
+        camera["size"] = args.camera_size
     try:
         source = VideoSource(args.source, **camera)
     except SourceError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if camera and getattr(source, "kind", "") != "camera":
-        print("warning: --exposure and --gain apply to a camera only", file=sys.stderr)
+        print("warning: --exposure, --gain and --camera-size apply to a camera only", file=sys.stderr)
+    got = getattr(source, "size", None)
+    if "size" in camera and got and tuple(got) != tuple(camera["size"]):
+        print(f"warning: the camera gives {got[0]}x{got[1]}, not {camera['size'][0]}x{camera['size'][1]}",
+              file=sys.stderr)
     for name in getattr(source, "rejected", ()):
         print(f"warning: the camera did not accept --{name} {camera[name]:g}", file=sys.stderr)
 
