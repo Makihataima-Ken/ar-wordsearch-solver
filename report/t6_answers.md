@@ -1,6 +1,6 @@
 # T6 — Core vision algorithms from scratch
 
-The modules in `ar_wordsearch/scratch/` use NumPy only and are not called by the application. `experiments/exp_scratch.py` compares each with the OpenCV function on the example sheet (`data/examples/example_2.jpg`: the frame, its 768×768 warped grid and its cells). Numbers are in `results/scratch.csv`.
+The modules in `ar_wordsearch/scratch/` use NumPy only and are not called by the application. `experiments/exp_scratch.py` compares each with the OpenCV function on the example sheet (`data/examples_essential/en_example_2_photo/photo.jpg`: the frame, its 768×768 warped grid and its cells). Numbers are in `results/scratch.csv`.
 
 ## Results
 

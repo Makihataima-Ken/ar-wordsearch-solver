@@ -10,22 +10,21 @@ from ar_wordsearch.grid_layout import warp_grid
 from ar_wordsearch.pipeline import solve_still
 from ar_wordsearch.search import load_words
 from ar_wordsearch.templates import load_templates
-
-EXAMPLES = Path(__file__).parent.parent / "data" / "examples"
+from tests.synth import EXAMPLE_2_IMAGE, EXAMPLE_WORDS_FILE
 
 
 @lru_cache(maxsize=None)
-def example(name: str = "example_2.jpg"):
+def example(image: Path = EXAMPLE_2_IMAGE):
     """(gray frame, layout, warped grid at 64 px per cell) of an example sheet."""
-    frame = cv2.imread(str(EXAMPLES / name))
-    layout, _, _ = solve_still(frame, load_words(EXAMPLES / "words.txt"), load_templates())
+    frame = cv2.imread(str(image))
+    layout, _, _ = solve_still(frame, load_words(EXAMPLE_WORDS_FILE), load_templates())
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     return gray, layout, warp_grid(gray, layout)
 
 
-def cells(count: int, name: str = "example_2.jpg") -> list[np.ndarray]:
+def cells(count: int, image: Path = EXAMPLE_2_IMAGE) -> list[np.ndarray]:
     """The first `count` cells of the warped grid, row by row (64x64 gray)."""
-    _, layout, warp = example(name)
+    _, layout, warp = example(image)
     px = layout.cell_px
     out = [warp[r * px:(r + 1) * px, c * px:(c + 1) * px]
            for r in range(layout.rows) for c in range(layout.cols)]

@@ -156,3 +156,14 @@ Tool for this entry: Claude Code (Claude Opus 5.5).
   - The first test for long notices passed before the change (the text still fitted at the normal size), and the first image-folder test passed without the re-solve (the next image held the same word). Both were made stricter and seen to fail first.
   - Key `n` on an image folder solved the image again but the next image replaced it at once; the solved image is now shown again (same mechanism as for a new list).
 - **Known limits:** the file dialog is replaced by a stub in the tests and was not tried by hand. Not verified with a camera.
+
+## One folder for the basic example sheets
+
+Tool for this entry: Claude Code (Claude Opus 5.5).
+
+- **Requested:** gather the example sheets that were outside `data/examples_more/` into one folder, `data/examples_essential/`.
+- **Accepted:**
+  - `data/examples/`, `data/examples_ar/` and `data/examples_path/` moved (git history kept) to `data/examples_essential/{en_example_1, en_example_2_photo, ar_example, path_example}/`, one folder per sheet with `sheet.png` or `photo.jpg`, its `words.txt` and, for the two sheets of `Examples.zip`, `solution/`. The same layout as `data/examples_more/`, so `--words data/examples_essential` gives the four lists and `--source <folder>` solves only that sheet.
+  - Paths in one place: `EXAMPLE_1_IMAGE`, `EXAMPLE_2_IMAGE`, `EXAMPLE_WORDS_FILE` in `tests/synth.py`; `tests/helpers.example_image_folder` rebuilds the old four-image folder for the image-folder tests.
+  - `experiments/exp_examples.py`, `exp_snapshots.py`, `tools/make_arabic_sheet.py`, `tools/make_path_sheet.py`, README, `data/snapshots/README.md` and the reports updated. `docs/superpowers/plans/` and the older entries of this log keep the old paths as a record.
+- **Checked:** `exp_examples` run into a scratch folder gives exactly the committed `results/examples.json`; both sheet generators, run into a scratch folder, write the same sheets and lists as the moved files.

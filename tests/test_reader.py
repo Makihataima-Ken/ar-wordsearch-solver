@@ -11,9 +11,8 @@ from ar_wordsearch.reader import letters_of, ncc_scores, read_cell, read_grid
 from ar_wordsearch.templates import load_templates
 from ar_wordsearch.types import CellRead
 from tests.helpers import cell_image
-from tests.synth import EXAMPLE_1_ROWS, EXAMPLE_2_ROWS, place_in_scene, random_rows, render_sheet
-
-EXAMPLES = Path(__file__).parent.parent / "data" / "examples"
+from tests.synth import (EXAMPLE_1_IMAGE, EXAMPLE_1_ROWS, EXAMPLE_2_IMAGE, EXAMPLE_2_ROWS, place_in_scene,
+                         random_rows, render_sheet)
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
@@ -82,12 +81,12 @@ def test_read_grid_and_letters_of_on_synthetic_scene(templates):
 
 
 def test_example_1_is_read_exactly(templates):
-    ok, got = read_image(EXAMPLES / "example_1.png", templates, EXAMPLE_1_ROWS)
+    ok, got = read_image(EXAMPLE_1_IMAGE, templates, EXAMPLE_1_ROWS)
     assert got == EXAMPLE_1_ROWS
 
 
 def test_example_2_photo_is_read_almost_exactly(templates):
-    ok, got = read_image(EXAMPLES / "example_2.jpg", templates, EXAMPLE_2_ROWS)
+    ok, got = read_image(EXAMPLE_2_IMAGE, templates, EXAMPLE_2_ROWS)
     assert ok >= 140, (ok, got)
 
 

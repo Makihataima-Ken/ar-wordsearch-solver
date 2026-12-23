@@ -1,6 +1,6 @@
 # B2 — Free-path words
 
-Run with `--free-path`. A word may turn at every letter: each next letter lies in one of the 8 neighbors of the current cell, and no cell is used twice within a word. Example: `python -m ar_wordsearch --source data/examples_path --words data/examples_path/words.txt --free-path`. Key `n` shows the next way to trace every word that has several.
+Run with `--free-path`. A word may turn at every letter: each next letter lies in one of the 8 neighbors of the current cell, and no cell is used twice within a word. Example: `python -m ar_wordsearch --source data/examples_essential/path_example --words data/examples_essential/path_example/words.txt --free-path`. Key `n` shows the next way to trace every word that has several.
 
 ## Method (`ar_wordsearch/path_search.py`)
 

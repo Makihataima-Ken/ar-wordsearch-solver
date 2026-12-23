@@ -6,9 +6,8 @@ import numpy as np
 import pytest
 
 from ar_wordsearch.grid_detect import detect_grid, order_corners, refine_corners
-from tests.synth import EXAMPLE_1_ROWS, background, place_in_scene, random_rows, render_sheet
-
-EXAMPLES = Path(__file__).parent.parent / "data" / "examples"
+from tests.synth import (EXAMPLE_1_IMAGE, EXAMPLE_1_ROWS, EXAMPLE_2_IMAGE, background, place_in_scene, random_rows,
+                         render_sheet)
 
 
 def corner_error(found, truth):
@@ -116,7 +115,7 @@ def test_rejects_grid_with_a_corner_outside_the_frame():
 
 
 def test_example_2_photo():
-    frame = cv2.imread(str(EXAMPLES / "example_2.jpg"))
+    frame = cv2.imread(str(EXAMPLE_2_IMAGE))
     det = detect_grid(frame)
     assert det is not None
     by_eye = np.float32([(447, 136), (893, 203), (841, 678), (360, 602)])
@@ -125,7 +124,7 @@ def test_example_2_photo():
 
 
 def test_example_1_flat_scan():
-    det = detect_grid(cv2.imread(str(EXAMPLES / "example_1.png")))
+    det = detect_grid(cv2.imread(str(EXAMPLE_1_IMAGE)))
     assert det is not None
     # 1240x1754 scan is downscaled by VideoSource in the app; here it is used at full size
     truth = np.float32([(101, 251), (1139, 251), (1139, 1289), (101, 1289)])

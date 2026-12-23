@@ -22,7 +22,8 @@ def main() -> None:
     except ImportError:
         print("reader not implemented yet (task T3): nothing measured")
         return
-    words = load_words(sys.argv[1] if len(sys.argv) > 1 else ROOT / "data" / "examples" / "words.txt")
+    default = ROOT / "data" / "examples_essential" / "en_example_1" / "words.txt"
+    words = load_words(sys.argv[1] if len(sys.argv) > 1 else default)
     templates = load_templates()
     per_image, correct, total = [], 0, 0
     for image_path in sorted((ROOT / "data" / "snapshots").glob("*.png")):

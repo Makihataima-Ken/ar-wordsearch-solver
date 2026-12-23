@@ -8,9 +8,10 @@ import pytest
 
 from ar_wordsearch.__main__ import main
 from ar_wordsearch.app import KEY_SPACE, save_snapshot
+from tests.helpers import example_image_folder
+from tests.synth import EXAMPLE_1_IMAGE, EXAMPLE_WORDS_FILE
 
-EXAMPLES = Path(__file__).parent.parent / "data" / "examples"
-WORDS = str(EXAMPLES / "words.txt")
+WORDS = str(EXAMPLE_WORDS_FILE)
 
 
 @pytest.mark.parametrize("keys,closed_property,expected_frames", [
@@ -68,10 +69,11 @@ def test_window_quit_releases_camera_and_writes_report(
 
 def test_run_on_image_folder_writes_report(tmp_path):
     report = tmp_path / "report.json"
-    code = main(["--source", str(EXAMPLES), "--words", WORDS, "--no-display", "--report", str(report)])
+    images = example_image_folder(tmp_path / "images")
+    code = main(["--source", str(images), "--words", WORDS, "--no-display", "--report", str(report)])
     assert code == 0
     data = json.loads(report.read_text())
-    n_images = len([p for p in EXAMPLES.iterdir() if p.suffix.lower() in (".png", ".jpg")])
+    n_images = len([p for p in images.iterdir() if p.suffix.lower() in (".png", ".jpg")])
     assert n_images == 4 and data["frames"] == 4
     assert data["median_fps"] > 0
     assert {"capture", "process"} <= set(data["stage_ms"])
@@ -79,7 +81,8 @@ def test_run_on_image_folder_writes_report(tmp_path):
 
 def test_max_frames_stops_early(tmp_path):
     report = tmp_path / "report.json"
-    code = main(["--source", str(EXAMPLES), "--words", WORDS, "--no-display",
+    images = example_image_folder(tmp_path / "images")
+    code = main(["--source", str(images), "--words", WORDS, "--no-display",
                  "--max-frames", "2", "--report", str(report)])
     assert code == 0 and json.loads(report.read_text())["frames"] == 2
 
@@ -299,7 +302,7 @@ def test_switching_on_an_image_folder_solves_the_shown_image_again(monkeypatch, 
     write_list(lists / "b.txt", ["CAMERA", "ZEBRA"])
     images = tmp_path / "images"                           # one image: nothing else would be solved
     images.mkdir()
-    (images / "sheet.png").write_bytes((EXAMPLES / "example_1.png").read_bytes())
+    (images / "sheet.png").write_bytes(EXAMPLE_1_IMAGE.read_bytes())
     argv = ["--source", str(images), "--words", str(lists), "--report", str(tmp_path / "r.json")]
     report, shown = run_with_keys(monkeypatch, argv, [ord("]"), ord("q")], source=images)
     assert report["words"] == {"CAMERA": "found", "ZEBRA": "missing"} and len(shown) == 2
@@ -309,7 +312,7 @@ def test_switching_while_paused_solves_the_paused_frame_and_the_video_goes_on(mo
     lists = tmp_path / "lists"
     write_list(lists / "a.txt", ["ZEBRA"])
     write_list(lists / "b.txt", ["CAMERA", "PIXEL"])
-    frame = cv2.imread(str(EXAMPLES / "example_1.png"))
+    frame = cv2.imread(str(EXAMPLE_1_IMAGE))
     argv = ["--words", str(lists), "--report", str(tmp_path / "r.json")]
     keys = [KEY_SPACE, ord("]"), -1, KEY_SPACE, -1, ord("q")]
     report, shown = run_with_keys(monkeypatch, argv, keys, frame=frame)

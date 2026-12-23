@@ -7,7 +7,9 @@ import pytest
 
 from ar_wordsearch.wordlists import WordListError, WordLists, discover, read_list, script_of
 
-MORE = Path(__file__).parent.parent / "data" / "examples_more"
+DATA = Path(__file__).parent.parent / "data"
+MORE = DATA / "examples_more"
+ESSENTIAL = DATA / "examples_essential"
 
 
 def write(path: Path, text: str, encoding: str = "utf-8") -> Path:
@@ -69,6 +71,14 @@ def test_discover_keeps_a_named_file_even_when_missing(tmp_path):
 def test_discover_finds_the_nine_example_lists_without_answer_files():
     found = discover([MORE])
     assert len(found) == 9 and all(p.name == "words.txt" for p in found)
+
+
+def test_essential_examples_are_one_folder_per_sheet_with_its_list():
+    found = discover([ESSENTIAL])
+    assert [p.parent.name for p in found] == ["ar_example", "en_example_1", "en_example_2_photo", "path_example"]
+    for words in found:
+        images = [p for p in words.parent.iterdir() if p.suffix.lower() in (".png", ".jpg")]
+        assert len(images) == 1 and read_list(words), words.parent.name     # one sheet: --source shows only it
 
 
 # ---- language of a list ----------------------------------------------------------------------
