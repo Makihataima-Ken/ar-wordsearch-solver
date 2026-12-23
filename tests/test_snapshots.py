@@ -1,6 +1,9 @@
 """Real webcam frames (data/snapshots/, see its README): printed sheets held by hand in front of a
 1280x720 webcam, each with its true grid and words file. Hairlines of serif letters and small
-Arabic dots come out light in these frames; this checks that the reader keeps them."""
+Arabic dots come out light in these frames; this checks that the reader keeps them.
+
+The snapshots stay on the computer that took them (the folder is in .gitignore); without any
+snapshot of a sheet its test is skipped."""
 
 import json
 from pathlib import Path
@@ -37,10 +40,11 @@ def _sheet(words_name: str) -> list[Path]:
             and words_name in json.loads(p.with_suffix(".json").read_text(encoding="utf-8")).get("words", "")]
 
 
-@pytest.mark.parametrize("sheet,min_letters,min_words", [("ar_food", 0.86, 0.75), ("en_space", 0.78, 0.18)])
+@pytest.mark.parametrize("sheet,min_letters,min_words", [("ar_food", 0.88, 0.75), ("en_space", 0.88, 0.6)])
 def test_real_webcam_snapshots_are_read(sheet, min_letters, min_words):
     paths = _sheet(sheet)
-    assert paths, f"no snapshots of {sheet}"
+    if not paths:
+        pytest.skip(f"no snapshots of {sheet} in data/snapshots")
     solved = [_solve(p) for p in paths]
     assert np.mean([s[0] for s in solved]) >= min_letters
     assert np.mean([s[1] for s in solved]) >= min_words * 11      # both lists hold 11 words on the sheet

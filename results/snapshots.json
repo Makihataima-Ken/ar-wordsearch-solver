@@ -8,8 +8,8 @@
         12,
         12
       ],
-      "correct": 116,
-      "accuracy": 0.8055555555555556,
+      "correct": 117,
+      "accuracy": 0.8125,
       "words_found": [
         "تفاح",
         "موز",
@@ -32,13 +32,14 @@
         12,
         12
       ],
-      "correct": 121,
-      "accuracy": 0.8402777777777778,
+      "correct": 122,
+      "accuracy": 0.8472222222222222,
       "words_found": [
         "تفاح",
         "موز",
         "عنب",
         "خبز",
+        "تمر",
         "برتقال",
         "ليمون",
         "رمان",
@@ -78,8 +79,8 @@
         12,
         12
       ],
-      "correct": 135,
-      "accuracy": 0.9375,
+      "correct": 136,
+      "accuracy": 0.9444444444444444,
       "words_found": [
         "تفاح",
         "موز",
@@ -101,13 +102,15 @@
         12,
         12
       ],
-      "correct": 135,
-      "accuracy": 0.9375,
+      "correct": 137,
+      "accuracy": 0.9513888888888888,
       "words_found": [
+        "تفاح",
         "موز",
         "عنب",
         "خبز",
         "ارز",
+        "تمر",
         "برتقال",
         "ليمون",
         "رمان",
@@ -123,13 +126,19 @@
         15,
         15
       ],
-      "correct": 171,
-      "accuracy": 0.76,
+      "correct": 187,
+      "accuracy": 0.8311111111111111,
       "words_found": [
+        "PLANET",
+        "GALAXY",
         "COMET",
         "ORBIT",
         "ROCKET",
+        "SATURN",
+        "NEBULA",
+        "ASTEROID",
         "TELESCOPE",
+        "ECLIPSE",
         "METEOR"
       ]
     },
@@ -141,13 +150,20 @@
         15,
         15
       ],
-      "correct": 188,
-      "accuracy": 0.8355555555555556,
+      "correct": 206,
+      "accuracy": 0.9155555555555556,
       "words_found": [
+        "PLANET",
+        "GALAXY",
+        "COMET",
+        "ORBIT",
         "ROCKET",
         "SATURN",
+        "NEBULA",
         "ASTEROID",
-        "TELESCOPE"
+        "TELESCOPE",
+        "ECLIPSE",
+        "METEOR"
       ]
     },
     {
@@ -158,15 +174,20 @@
         15,
         15
       ],
-      "correct": 200,
-      "accuracy": 0.8888888888888888,
+      "correct": 211,
+      "accuracy": 0.9377777777777778,
       "words_found": [
         "PLANET",
+        "GALAXY",
+        "COMET",
+        "ORBIT",
         "ROCKET",
         "SATURN",
         "NEBULA",
         "ASTEROID",
-        "ECLIPSE"
+        "TELESCOPE",
+        "ECLIPSE",
+        "METEOR"
       ]
     },
     {
@@ -177,15 +198,90 @@
         15,
         15
       ],
-      "correct": 193,
-      "accuracy": 0.8577777777777778,
+      "correct": 207,
+      "accuracy": 0.92,
       "words_found": [
+        "PLANET",
+        "GALAXY",
+        "COMET",
+        "ORBIT",
+        "ROCKET",
+        "SATURN",
+        "NEBULA",
+        "TELESCOPE",
+        "ECLIPSE",
+        "METEOR"
+      ]
+    },
+    {
+      "image": "snap_20261223_151057.png",
+      "grid_found": true,
+      "letters": 225,
+      "size": [
+        15,
+        15
+      ],
+      "correct": 215,
+      "accuracy": 0.9555555555555556,
+      "words_found": [
+        "PLANET",
         "GALAXY",
         "ORBIT",
+        "ROCKET",
         "SATURN",
-        "ECLIPSE"
+        "NEBULA",
+        "ASTEROID",
+        "TELESCOPE",
+        "ECLIPSE",
+        "METEOR"
+      ]
+    },
+    {
+      "image": "snap_20261223_151104.png",
+      "grid_found": true,
+      "letters": 225,
+      "size": [
+        15,
+        15
+      ],
+      "correct": 209,
+      "accuracy": 0.9288888888888889,
+      "words_found": [
+        "PLANET",
+        "GALAXY",
+        "ORBIT",
+        "ROCKET",
+        "SATURN",
+        "NEBULA",
+        "ASTEROID",
+        "TELESCOPE",
+        "ECLIPSE",
+        "METEOR"
+      ]
+    },
+    {
+      "image": "snap_20261223_151231.png",
+      "grid_found": true,
+      "letters": 144,
+      "size": [
+        12,
+        12
+      ],
+      "correct": 138,
+      "accuracy": 0.9583333333333334,
+      "words_found": [
+        "تفاح",
+        "موز",
+        "عنب",
+        "خبز",
+        "ارز",
+        "برتقال",
+        "ليمون",
+        "رمان",
+        "جبن",
+        "عسل"
       ]
     }
   ],
-  "overall_accuracy": 0.8623456790123457
+  "overall_accuracy": 0.9137308039747064
 }

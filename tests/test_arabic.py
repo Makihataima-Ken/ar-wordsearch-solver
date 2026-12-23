@@ -159,6 +159,26 @@ def test_dots_seen_through_a_webcam_are_counted(letter):
     assert read_cell_arabic(cell, load_arabic_templates()).letter == letter
 
 
+def test_a_speck_in_a_merged_pair_of_dots_is_not_a_third_dot():
+    """Two dots of ت run into one light blob. Inside it a webcam leaves one dark core and, next to
+    it, a dark speck of two pixels. A speck that small is no dot: the blob is a pair, not a pair
+    plus a third dot (ث)."""
+    cell = centered_cell("ت", "tahomabd.ttf")
+    n, labels, stats, _ = cv2.connectedComponentsWithStats((cell < 128).astype(np.uint8), connectivity=8)
+    body = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    dots = [i for i in range(1, n) if i != body]
+    x0, y0 = stats[dots, 0].min(), stats[dots, 1].min()
+    x1, y1 = (stats[dots, 0] + stats[dots, 2]).max(), (stats[dots, 1] + stats[dots, 3]).max()
+    cell[np.isin(labels, dots)] = 250
+    cy, cx = (y0 + y1) // 2, (x0 + x1) // 2
+    cv2.ellipse(cell, (int(cx), int(cy)), (int(x1 - x0) // 2 + 1, int(y1 - y0) // 2 + 1), 0, 0, 360, 165, -1)
+    cell[cy - 1:cy + 1, cx - 5:cx - 1] = 120                   # the core (8 px), just past the full ink level
+    cell[cy, cx + 3:cx + 5] = 120                              # the speck (2 px)
+    _, _, above, below = split_body_dots(cell)
+    assert (above, below) == (2, 0)
+    assert read_cell_arabic(cell, load_arabic_templates()).letter == "ت"
+
+
 def test_wide_letter_reaching_over_its_cell_border_is_read():
     """Wide letters (ش ض س ص) fill almost the whole cell; on a bent sheet the grid warp is a few
     pixels off and the letter reaches into the next cell. It still belongs to its own cell."""

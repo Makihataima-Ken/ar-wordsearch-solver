@@ -204,3 +204,21 @@ Tool for this entry: Claude Code (Claude Opus 5.5).
   - Tests first: voter (majority over summed scores, skipped cells), reads while tracking correcting a letter misread at first, still image then live frames, camera size passed and reported.
 - **Rejected:** reading with the sheet's font only (en_space 7–13 letters worse per frame: the other fonts stand in for blurred shapes); stronger smoothing of glyphs and templates (no change within ±0.005); scoring every placement of a word by its summed score gaps (single frames do not separate placed words from words of other lists).
 - **Known limits:** ت and ث (two or three blurred dots) stay hard to tell apart; Times letters at 31 px per cell lose thin strokes (T read as J or I, L as I, E as F). `--camera-size` was not tried with a camera: a webcam may give 1920x1080 only at a low frame rate.
+
+## Broken letter pieces, the T/I pair and specks between dots; snapshots out of the repository
+
+Tool for this entry: Claude Code (Claude Opus 5.5).
+
+- **Requested:** check three new webcam snapshots (two of en_space, one of ar_food, sharper than the first nine); put `data/snapshots/` in `.gitignore` and take the committed snapshots out of the history of the branch (not pushed yet).
+- **Found:**
+  - A sharpening webcam draws a light seam where a thin stroke meets a dark one. The bar of a Times T falls apart from its stem into two pieces, each under the 1.5 % noise limit, so the letter was the stem alone (read I or J); the same loses the foot of L and the arms of E. Pieces of cell lines inside a cell, on the other hand, were joined to the letter when large enough.
+  - A T whose bar comes out light still scores close to I; the shape rerank had no rule for that pair.
+  - ت read as ث with high confidence: its two dots merge into one blob, and a dark speck of two pixels beside the blob's dark core counted as a second core ("a merged pair plus a third dot").
+- **Accepted:**
+  - `extract_glyphs`: a cell's letter is its largest component plus every piece of the same cell within `GLYPH_JOIN_GAP` (0.12 of the cell) of it and at least `GLYPH_JOIN_MIN_AREA` (0.003); ink farther away is left out (replaces `GLYPH_JOIN_RATIO`). The gap was swept from 0.03 to 0.25 on the snapshots; 0.12–0.15 is best.
+  - Rerank rule for T/I: T when `foot_ratio` < `aspect` (template fonts: T at most −0.21, I at least +0.29; snapshots: T at most −0.20, I at least +0.22).
+  - `extract_arabic`: dark cores under `ARABIC_DOT_CORE_MIN_AREA` (3 px of a 64 px cell) are specks, not dots. 6 px (the smallest mark) was too much: a merged ش through a simulated webcam has a 5 px dot core.
+  - Tests first: a T whose bar is cut off by seams, a cell-line piece away from the letter, a speck across the cell line, the T/I pair in every template font, a merged pair of dots with a speck.
+  - Snapshots: `data/snapshots/*` is in `.gitignore` (its README stays); `tests/test_snapshots.py` is skipped where there are none and its floors are raised (ar_food 0.88 letters, en_space 0.88 letters and 0.6 of the words). The images and their `.json` were removed from the branch commits that added them (`git filter-branch`, also on `exp/pillow-fonts`, which shares them); they stay on disk.
+- **Measured:** single snapshots, letters / words found of 66: en_space 0.856 → 0.915, 23 → 50; ar_food 0.906 → 0.912, 52 → 56. Voting over every subset of the snapshots of a sheet: en_space 20.0 → 5.8 wrong cells; ar_food words missing 29 → 1. All frames together: both sheets find every word on the sheet (only the word left off on purpose is missing). `experiments/exp_snapshots.py` over the twelve: 0.862 → 0.914. Simulated sheets: unchanged except ar_food at 32 px (14 → 12 wrong letters).
+- **Known limits:** in the blurriest frames the thin right arm of a Times Y disappears entirely (read V or X); G/C stays close.

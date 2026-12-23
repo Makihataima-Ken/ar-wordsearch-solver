@@ -17,5 +17,7 @@
 
 4. Run `python -m experiments.exp_snapshots` → `results/snapshots.json`.
 
-The snapshots here (ar_food and en_space, taken with a laptop webcam) are also regression tests:
-`tests/test_snapshots.py` reads them and checks the share of letters and words it gets right.
+Snapshots stay on the computer that took them: this folder is in `.gitignore`, only this README
+is in the repository. `tests/test_snapshots.py` reads the snapshots of ar_food and en_space found
+here (with their `.json`) and checks the share of letters and words it gets right; it is skipped
+when there are none.

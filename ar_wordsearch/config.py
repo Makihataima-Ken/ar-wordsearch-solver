@@ -29,7 +29,8 @@ GLYPH_EVEN_RADIUS = 0.12   # Latin letters: each ink pixel is matched relative t
 GLYPH_MIN_CONTRAST = 60    # gray range a cell needs before it can hold a letter
 LOW_CONF = 0.90            # a read below this confidence may be substituted in tolerant search
 LOW_MARGIN = 0.05          # ... or a read whose best two candidates are this close
-GLYPH_JOIN_RATIO = 0.15    # other components of a cell at least this large (vs the largest) join the letter
+GLYPH_JOIN_GAP = 0.12      # Latin letters: other components of a cell within this distance of the largest (fraction of the cell) join it ...
+GLYPH_JOIN_MIN_AREA = 0.003  # ... when at least this fraction of the cell; components farther away never do
 RERANK_MARGIN = 0.06       # top-two score gap under which the shape features may swap them
 
 # ---- tracking and stability (T4) ----
@@ -59,6 +60,7 @@ VERIFY_MIN_GAP = 6         # ... but never more often than every this many frame
 
 # ---- Arabic letters (B1) ----
 ARABIC_MARK_MIN_AREA = 0.0015  # a dot must cover at least this fraction of the cell (6 px in a 64 px cell)
+ARABIC_DOT_CORE_MIN_AREA = 0.0007  # a dark core in a blob of merged dots counts as a dot from this fraction of the cell (3 px of a 64 px cell); smaller is a speck
 ARABIC_ABOVE_SPLIT = 0.40      # a mark is "above" when its center lies in the top 40 % of the body's box or higher
 ARABIC_RATIO_WEIGHT = 0.25     # score lost when the dot ink (relative to the body) does not fit the template at all
 ARABIC_COUNT_WEIGHT = 0.15     # score lost when the dot counts differ above and below

@@ -97,17 +97,18 @@ def _shape(roi: np.ndarray) -> tuple[int, int, float, float]:
     return roi.shape[1], roi.shape[0], float(roi.sum()), _solidity(np.argwhere(roi)[:, ::-1])
 
 
-def _dot_shapes(labels, cores, core_stats, stat, i) -> list[tuple[int, int, float, float]]:
+def _dot_shapes(labels, cores, core_stats, stat, i, min_core: int = 1) -> list[tuple[int, int, float, float]]:
     """Shapes to count the dots of mark `i` by. Light dots are cut wide and may run into one blob;
-    when that blob holds several dark cores, these are the dots (three cores: three dots)."""
+    when that blob holds several dark cores, these are the dots (three cores: three dots).
+    Cores smaller than `min_core` px are specks, not dots."""
     x, y, w, h = (int(v) for v in stat[:4])
     roi = labels[y:y + h, x:x + w] == i
     inner = np.unique(cores[y:y + h, x:x + w][roi])
-    inner = inner[inner > 0]
+    inner = [k for k in inner.tolist() if k > 0 and core_stats[k][cv2.CC_STAT_AREA] >= min_core]
     if len(inner) < 2:
         return [_shape(roi)]
     shapes = []
-    for k in inner.tolist():
+    for k in inner:
         kx, ky, kw, kh = (int(v) for v in core_stats[k][:4])
         shapes.append(_shape(cores[ky:ky + kh, kx:kx + kw] == k))
     return shapes
@@ -160,12 +161,13 @@ def extract_arabic(gray: np.ndarray, rows: int, cols: int, whole: bool = False, 
     soft = cv2.copyMakeBorder(soft, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
     padded = cv2.copyMakeBorder(labels, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
     _, cores, core_stats, _ = cv2.connectedComponentsWithStats(cv2.bitwise_and(core, binary), connectivity=8)
+    min_core = max(1, round(config.ARABIC_DOT_CORE_MIN_AREA * ch * cw))
     for cell, body, marks in plan:
         sides: tuple[list, list] = ([], [])
         ink = [0.0, 0.0]
         for i in marks:
             below = int((centers[i][1] - y[body]) / bh[body] >= config.ARABIC_ABOVE_SPLIT)
-            sides[below].extend(_dot_shapes(labels, cores, core_stats, stats[i], i))
+            sides[below].extend(_dot_shapes(labels, cores, core_stats, stats[i], i, min_core))
             ink[below] += float(area[i])
         r, c = divmod(cell, cols)
         window = np.s_[r * ch:(r + 1) * ch + 2 * pad, c * cw:(c + 1) * cw + 2 * pad]

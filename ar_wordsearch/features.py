@@ -65,6 +65,9 @@ PAIR_RULES = {
     frozenset("EF"): lambda f: "E" if f["bottom_right_ink"] > 0.15 else "F",
     frozenset("UL"): lambda f: "U" if f["top_right_ink"] > 0.20 else "L",
     frozenset("CG"): lambda f: "G" if f["right_bar_ink"] > 0.10 else "C",
+    # T: wide bar over a narrow foot (foot_ratio <= 0.68, aspect >= 0.75); I: foot as wide as its
+    # top (1.0) and narrow (aspect <= 0.71). A webcam T whose bar came out light reads close to I.
+    frozenset("TI"): lambda f: "T" if f["foot_ratio"] < f["aspect"] else "I",
 }
 
 

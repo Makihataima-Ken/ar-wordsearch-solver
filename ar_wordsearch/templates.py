@@ -155,9 +155,11 @@ def extract_glyphs(gray: np.ndarray, rows: int, cols: int, noise: float = 0.0
 
     One pass for the whole grid: flatten the lighting, threshold, connected components.
     A component belongs to a cell only if it lies strictly inside it, so frame or cell-line
-    remains (which cross cell borders) are dropped, and so is noise smaller than 1.5 % of a cell.
-    The largest component of a cell is its letter; other sizeable ones are joined to it
-    (a stroke broken by blur). Returns, per cell in row-major order, None for an empty cell or
+    remains (which cross cell borders) are dropped. The largest component of a cell, if not
+    smaller than 1.5 % of the cell (noise), is its letter. Pieces close to it are joined to it,
+    small ones too: a stroke broken by blur, or the bar of a serif T cut off by the light seam a
+    sharpening webcam draws next to the dark stem. Ink farther away (a piece of a cell line inside
+    the cell, a speck) is left out. Returns, per cell in row-major order, None for an empty cell or
     (gray-level ink mask of the cell, 255 = full ink; bounding box (x, y, w, h) inside the cell)."""
     h, w = gray.shape
     ch, cw = h // rows, w // cols
@@ -170,14 +172,21 @@ def extract_glyphs(gray: np.ndarray, rows: int, cols: int, noise: float = 0.0
     x, y, bw, bh, area = (stats[:, i] for i in range(5))
     col, row = x // cw, y // ch
     inside = ((x > col * cw) & (x + bw < (col + 1) * cw) & (y > row * ch) & (y + bh < (row + 1) * ch)
-              & (area >= config.GLYPH_MIN_AREA * ch * cw) & (col < cols) & (row < rows))
+              & (col < cols) & (row < rows))
     inside[0] = False                                       # label 0 is the background
-    cell_of = row * cols + col
+    cell_of = np.minimum(row * cols + col, rows * cols - 1)
+    sizeable = inside & (area >= config.GLYPH_MIN_AREA * ch * cw)
     largest = np.zeros(rows * cols, np.int64)
-    np.maximum.at(largest, cell_of[inside], area[inside])
-    chosen = inside & (area >= config.GLYPH_JOIN_RATIO * largest[np.minimum(cell_of, rows * cols - 1)])
-    if not chosen.any():
+    np.maximum.at(largest, cell_of[sizeable], area[sizeable])
+    main = sizeable & (area == largest[cell_of])
+    if not main.any():
         return empty
+    gap = _disk(max(1, round(config.GLYPH_JOIN_GAP * max(ch, cw))))
+    owner = np.where(main, cell_of + 1, 0).astype(np.uint16)       # cell number + 1 on each letter, 0 elsewhere
+    reach = cv2.dilate(owner[labels], gap)
+    own = reach == (cell_of + 1).astype(np.uint16)[labels]
+    near = np.bincount(labels[own], minlength=n) > 0                 # reached by the letter of its own cell
+    chosen = main | (inside & near & (area >= config.GLYPH_JOIN_MIN_AREA * ch * cw))
     letters = np.where(chosen, 255, 0).astype(np.uint8)[labels]
     soft = soft_mask(flat, paper, letters, radius=round(config.GLYPH_EVEN_RADIUS * max(ch, cw)))
     boxes: dict[int, list[int]] = {}                       # cell -> union box of its chosen components

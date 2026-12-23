@@ -57,6 +57,42 @@ def test_extract_glyph_keeps_letter_broken_in_two_parts():
     assert (x, y, w, h) == clean_box
 
 
+def test_extract_glyph_keeps_small_pieces_cut_off_next_to_the_letter():
+    """A webcam sharpens: a light seam runs where the bar of a serif T meets the dark stem, and the
+    two halves of the bar fall apart from it, each smaller than the noise limit. They still belong
+    to the letter; without them the T reads as I or J."""
+    from ar_wordsearch.reader import read_cell
+    clean = cell_image("T", font="timesbd.ttf")
+    _, clean_box = extract_glyph(clean)
+    ink = clean < 128
+    stem = np.nonzero(ink[40])[0]                              # columns of the stem, below the bar
+    bar = np.nonzero(ink[:, stem[0] - 4])[0]                   # rows of the bar, left of the stem
+    cell = clean.copy()
+    cell[bar[0]:bar[-1] + 1, stem[0] - 2:stem[0]] = 250
+    cell[bar[0]:bar[-1] + 1, stem[-1] + 1:stem[-1] + 3] = 250
+    assert extract_glyph(cell)[1] == clean_box
+    assert read_cell(cell, load_templates()).letter == "T"
+
+
+def test_extract_glyph_leaves_out_ink_away_from_the_letter():
+    """A piece of a cell line that stays inside the cell is not part of the letter."""
+    cell = cell_image("T")
+    _, clean_box = extract_glyph(cell)
+    cell[4:7, 12:52] = 20
+    assert extract_glyph(cell)[1] == clean_box
+
+
+def test_ink_near_a_letter_in_the_next_cell_stays_out_of_both():
+    """Only pieces in the letter's own cell join it: a speck just across the cell line, in an empty
+    cell, is neither part of the letter nor a letter of its own."""
+    from ar_wordsearch.templates import extract_glyphs
+    letter = np.roll(cell_image("H"), 14, axis=1)                    # letter close to the right cell line
+    blank = np.full((64, 64), 250, np.uint8)
+    blank[30:35, 2:7] = 20                                          # 25 px speck just inside the empty cell
+    left, right = extract_glyphs(np.hstack([letter, blank]), 1, 2)
+    assert right is None and left[1] == extract_glyph(letter)[1]
+
+
 def test_normalize_glyph_keeps_aspect_and_is_scale_invariant():
     mask, box = extract_glyph(cell_image("I"))
     glyph = normalize_glyph(mask, box)
