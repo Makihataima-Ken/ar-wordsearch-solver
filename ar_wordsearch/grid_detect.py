@@ -125,12 +125,13 @@ def _inset_frame(gray: np.ndarray, quad: np.ndarray) -> np.ndarray:
 
 
 def _edge_points(gray: np.ndarray, p0: np.ndarray, p1: np.ndarray, inward: np.ndarray,
-                 reach: int = 8, samples: int = 40) -> np.ndarray:
+                 reach: int = 8, samples: int = 40, min_rise: float = 20.0) -> np.ndarray:
     """Sub-pixel points on the frame's inner edge along the side p0 -> p1.
 
     At each sample a short intensity profile is read across the side, from outside to inside.
     The inner edge is where the dark frame turns into bright paper: the positive gradient
-    peak nearest to the current estimate. A parabola through the peak gives the sub-pixel offset."""
+    peak nearest to the current estimate. A parabola through the peak gives the sub-pixel offset.
+    A sample whose strongest rise stays below `min_rise` gray levels shows no edge and is skipped."""
     ts = np.linspace(0.12, 0.88, samples, dtype=np.float32)[:, None]
     base = p0[None, :] * (1 - ts) + p1[None, :] * ts                      # (samples, 2)
     offsets = np.arange(-reach, reach + 1, dtype=np.float32)
@@ -142,7 +143,7 @@ def _edge_points(gray: np.ndarray, p0: np.ndarray, p1: np.ndarray, inward: np.nd
     for i in range(samples):
         g = grad[i]
         strong = np.nonzero(g >= 0.6 * g.max())[0]
-        if g.max() < 20 or len(strong) == 0:
+        if g.max() < min_rise or len(strong) == 0:
             continue
         k = int(strong[np.argmin(np.abs(offsets[strong + 1]))])           # nearest strong rise
         while 0 < k < len(g) - 1 and (g[k + 1] > g[k] or g[k - 1] > g[k]):  # climb to the local peak
@@ -163,6 +164,12 @@ def refine_corners(gray_full: np.ndarray, corners: np.ndarray) -> np.ndarray:
     Corners are expected clockwise. A corner that would jump far keeps its old position."""
     start = np.asarray(corners, np.float32).reshape(4, 2)
     center = start.mean(axis=0)
+    # how strong a real edge is depends on the light: measure the contrast around the grid
+    h, w = gray_full.shape
+    x0, y0 = np.clip(np.floor(start.min(axis=0)).astype(int) - 8, 0, [w - 1, h - 1])
+    x1, y1 = np.clip(np.ceil(start.max(axis=0)).astype(int) + 8, 1, [w, h])
+    lo, hi = pp.contrast_span(gray_full[y0:y1, x0:x1])
+    min_rise = max(config.EDGE_MIN_RISE * (hi - lo), config.EDGE_MIN_RISE_ABS)
     lines = []
     for i in range(4):
         p0, p1 = start[i], start[(i + 1) % 4]
@@ -170,7 +177,7 @@ def refine_corners(gray_full: np.ndarray, corners: np.ndarray) -> np.ndarray:
         inward = np.array([-direction[1], direction[0]], np.float32)
         if np.dot(inward, center - p0) < 0:
             inward = -inward
-        pts = _edge_points(gray_full, p0, p1, inward)
+        pts = _edge_points(gray_full, p0, p1, inward, min_rise=min_rise)
         if len(pts) < 10:
             return start.copy()
         lines.append(cv2.fitLine(pts, cv2.DIST_HUBER, 0, 0.01, 0.01).ravel())
@@ -187,8 +194,10 @@ def detect_grid(frame_bgr: np.ndarray) -> GridDetection | None:
     gray = pp.to_gray(frame_bgr)
     small, scale = pp.downscale(gray, config.DETECT_WIDTH)
     # no blur and no closing here: at this scale a wide letter sits ~2 px from the frame and
-    # either operation would weld it to the frame and bend the contour
-    binary = pp.binarize(small, "adaptive", 25, 7)
+    # either operation would weld it to the frame and bend the contour.
+    # The threshold offset (7) is in gray levels: stretch the contrast first, or in a dim room
+    # the frame is only a few levels darker than the paper and its line breaks up.
+    binary = pp.binarize(pp.stretch_contrast(small), "adaptive", 25, 7)
     best, best_score = None, config.GRID_MIN_SCORE
     for quad in find_quad_candidates(binary):
         quad = _inset_frame(small, quad)               # score the letter area, not the frame around it

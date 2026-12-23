@@ -77,3 +77,61 @@ def test_sheet_changed_logic():
     assert not sheet_changed(rows, half, occluded)                   # every disagreeing cell is covered
     unsure = [[read("Z", .6) for _ in row] for row in rows]
     assert not sheet_changed(rows, unsure, none)                     # low-confidence reads are not evidence
+
+
+# ---- frame averaging (low light) ---------------------------------------------------------------
+
+def _scene(shift=0):
+    img = np.full((240, 320), 200, np.uint8)
+    img[60 + shift:180 + shift, 80 + shift:240 + shift] = 40
+    return img
+
+
+def _noisy(img, sigma, seed):
+    return np.clip(img + np.random.default_rng(seed).normal(0, sigma, img.shape), 0, 255).astype(np.uint8)
+
+
+def test_averager_lowers_the_noise_of_a_still_scene_and_measures_it():
+    from ar_wordsearch.stability import FrameAverager
+    averager, scene = FrameAverager(frames=4), _scene()
+    first = averager.update(_noisy(scene, 12, 0))
+    assert averager.count == 1 and np.array_equal(first, _noisy(scene, 12, 0))   # one frame: unchanged
+    for seed in range(1, 8):
+        out = averager.update(_noisy(scene, 12, seed))
+    assert averager.count == 4
+    assert out.dtype == np.uint8 and out.shape == scene.shape
+    left = float(np.sqrt(np.mean((out.astype(float) - scene) ** 2)))
+    assert 5 < left < 7.5                                                         # 12 / sqrt(4) = 6
+    assert 10 < averager.noise < 14
+    assert 5 < averager.residual_noise < 7
+
+
+def test_averager_returns_identical_frames_unchanged():
+    from ar_wordsearch.stability import FrameAverager
+    averager, scene = FrameAverager(), _scene()
+    for _ in range(6):
+        assert np.array_equal(averager.update(scene), scene)
+    assert averager.noise == 0.0
+
+
+def test_averager_starts_again_when_the_scene_moves():
+    from ar_wordsearch.stability import FrameAverager
+    averager = FrameAverager(frames=4)
+    for seed in range(5):
+        averager.update(_noisy(_scene(), 6, seed))
+    assert averager.count == 4
+    moved = _noisy(_scene(shift=6), 6, 9)
+    assert np.array_equal(averager.update(moved), moved)                          # no ghost of the old position
+    assert averager.count == 1
+    for i in range(1, 6):                                                         # keeps moving: never averaged
+        frame = _noisy(_scene(shift=6 + 3 * i), 6, 10 + i)
+        assert np.array_equal(averager.update(frame), frame)
+    assert 4 < averager.noise < 8                                                 # motion does not spoil the noise estimate
+
+
+def test_averager_accepts_a_new_frame_size():
+    from ar_wordsearch.stability import FrameAverager
+    averager = FrameAverager()
+    averager.update(_scene())
+    small = _scene()[:120, :160].copy()
+    assert np.array_equal(averager.update(small), small) and averager.count == 1

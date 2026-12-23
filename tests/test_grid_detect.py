@@ -148,3 +148,29 @@ def test_refine_corners_keeps_original_when_it_would_jump():
     gray[120:, 120:] = 20                                   # only corner is 21 px away
     start = np.float32([[100, 105], [50, 50], [60, 150], [150, 60]])
     assert np.abs(refine_corners(gray, start) - start).max() <= 6
+
+
+# ---- low light ---------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("scale,rot,tilt", [(0.8, 8, 15), (0.5, 8, 15), (0.9, 30, 0), (0.6, -12, 25), (0.5, 200, 30)])
+@pytest.mark.parametrize("light,noise", [(0.1, 6), (0.05, 3)])
+def test_detects_grid_in_a_dim_frame(scale, rot, tilt, light, noise):
+    """The frame is only 5-25 gray levels darker than the paper here."""
+    from tests.synth import low_light
+    sheet, corners = render_sheet(EXAMPLE_1_ROWS)
+    frame, truth, _ = place_in_scene(sheet, corners, rot_deg=rot, tilt_deg=tilt, scale=scale)
+    det = detect_grid(low_light(frame, light, noise))
+    assert det is not None
+    assert corner_error(det.corners, truth) < 4
+
+
+def test_corner_refinement_works_in_a_dim_frame():
+    """The edge of the frame is a step of ~23 gray levels at a tenth of the light: it must
+    still be found, or the corners keep the coarse position of the detection scale."""
+    sheet, corners = render_sheet(EXAMPLE_1_ROWS)
+    frame, truth, _ = place_in_scene(sheet, corners, rot_deg=15, tilt_deg=10, scale=0.8)
+    dim = (cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) * 0.1).astype(np.uint8)
+    rough = order_corners(truth) + np.float32([[2, -2], [-2, 2], [2, 2], [-2, -2]])
+    refined = refine_corners(dim, rough)
+    assert corner_error(rough, truth) > 2.5
+    assert corner_error(refined, truth) < 1.0

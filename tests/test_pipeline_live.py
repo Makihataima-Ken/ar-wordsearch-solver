@@ -278,3 +278,36 @@ def test_hand_that_stays_on_a_read_sheet_does_not_cause_reading_again(templates)
         pipeline.process(covered)
         assert pipeline.state is State.TRACK
     assert pipeline.stats["solves"] == 1 and statuses(pipeline) == EXPECTED
+
+
+# ---- low light ---------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("light,noise", [(0.2, 25), (0.1, 10), (0.05, 3)])
+def test_dim_noisy_video_is_solved(templates, light, noise):
+    """A dim room: little contrast, and a new pattern of sensor noise in every frame."""
+    from tests.synth import low_light
+    frame, _, _ = make(rot_deg=8, tilt_deg=10)
+    pipeline = Pipeline(EXAMPLE_WORDS, templates)
+    for i in range(60):
+        pipeline.process(low_light(frame, light, noise, seed=i))
+    assert pipeline.state is State.TRACK
+    assert statuses(pipeline) == EXPECTED
+    assert pipeline.stats["solves"] == 1
+    assert pipeline.stats["full_detections"] / pipeline.stats["frames"] <= 0.20
+
+
+def test_noise_does_not_make_a_blurred_frame_readable(templates):
+    """Sensor noise raises the variance of the Laplacian just as sharp letters do."""
+    sharp, _, _ = make(rot_deg=5)
+    blurred = pp.motion_blur(sharp, 25)
+    pipeline = Pipeline(EXAMPLE_WORDS, templates)
+    for i in range(3):
+        pipeline.process(pp.add_gaussian_noise(sharp, 10, seed=i))
+    assert pipeline.state is State.LOCK
+    for i in range(20):
+        pipeline.process(pp.add_gaussian_noise(blurred, 10, seed=100 + i))
+        assert pipeline.state in (State.SEARCH, State.LOCK), i
+        assert set(statuses(pipeline).values()) == {"missing"}
+    for i in range(40):
+        pipeline.process(pp.add_gaussian_noise(sharp, 10, seed=200 + i))
+    assert pipeline.state is State.TRACK and statuses(pipeline) == EXPECTED

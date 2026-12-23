@@ -20,6 +20,8 @@ Developed and tested with Python 3.14, NumPy 2.5.5 and opencv-python 5.1.0.95 on
 | `--lang en\|ar` | alphabet on the sheet: `en` = A–Z (default), `ar` = the 28 Arabic letters |
 | `--free-path` | words may bend at every letter (8 neighbors, no cell twice) |
 | `--mirror` | the camera delivers a mirror image: flip every frame before processing |
+| `--exposure N` | fixed camera exposure instead of automatic (driver units; on Windows usually log2 seconds, `-6` = 1/64 s). A short exposure avoids motion blur in a dim room |
+| `--gain N` | fixed camera gain (driver units); raise it together with a short `--exposure` |
 | `--debug` | start with the debug view on |
 | `--report PATH` | write a JSON report at exit (median FPS, time per stage, detector ratio, word results) |
 | `--max-frames N`, `--no-display` | for measurements and tests |

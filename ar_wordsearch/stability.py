@@ -1,11 +1,90 @@
-"""Stability over time: when to read, voting on letters, noticing a replaced sheet."""
+"""Stability over time: averaging still frames, when to read, voting on letters, noticing a
+replaced sheet."""
 
+from collections import deque
+
+import cv2
 import numpy as np
 
 from . import config
 from .types import CellRead
 
 UNKNOWN = CellRead("?", 0.0, ())
+
+
+class FrameAverager:
+    """Mean of the last few gray frames while the scene holds still.
+
+    In a dim room the camera raises its gain and every frame carries strong sensor noise.
+    Blurring one frame would smear the letters into the grid frame; averaging n frames of a
+    still scene lowers the noise by sqrt(n) and leaves the picture as sharp as it is.
+
+    The scene counts as still while a small copy of the new frame agrees with the oldest frame
+    of the average. As soon as it does not (the sheet or a hand moved), the average is dropped
+    and the new frame is returned unchanged, so nothing ever lags behind a moving sheet."""
+
+    MOTION_WIDTH = 160      # width of the small copy compared for motion
+    NOISE_STEP = 8          # every n-th pixel of the full frame is used to measure the noise
+
+    def __init__(self, frames: int = config.AVERAGE_FRAMES):
+        self.frames = max(int(frames), 1)
+        self.noise = 0.0                # sensor noise of one frame (gray levels, standard deviation)
+        self._frames: deque = deque()   # (gray frame, small copy)
+        self._sum = None
+
+    @property
+    def count(self) -> int:
+        """Number of frames in the current average."""
+        return len(self._frames)
+
+    @property
+    def residual_noise(self) -> float:
+        """Noise left in the frame returned by the last update()."""
+        return self.noise / max(self.count, 1) ** 0.5
+
+    def reset(self) -> None:
+        self._frames.clear()
+        self._sum = None
+
+    def update(self, gray: np.ndarray) -> np.ndarray:
+        h, w = gray.shape
+        width = min(self.MOTION_WIDTH, w)
+        small = cv2.resize(gray, (width, max(round(h * width / w), 1)), interpolation=cv2.INTER_AREA).astype(np.float32)
+        if self._frames and self._frames[0][0].shape != gray.shape:
+            self.reset()
+        if self._frames:
+            self._measure_noise(gray, self._frames[-1][0])
+            if self._moved(small, self._frames[0][1], w / width):
+                self.reset()
+        if self._sum is None:
+            self._sum = np.zeros(gray.shape, np.float32)
+        elif len(self._frames) == self.frames:
+            cv2.subtract(self._sum, self._frames.popleft()[0], self._sum, dtype=cv2.CV_32F)
+        cv2.accumulate(gray, self._sum)
+        self._frames.append((gray, small))
+        if len(self._frames) == 1:
+            return gray
+        return cv2.convertScaleAbs(self._sum, alpha=1.0 / len(self._frames))
+
+    def _measure_noise(self, gray: np.ndarray, previous: np.ndarray) -> None:
+        """Two frames of the same scene differ by noise only. The largest differences are left
+        out: those pixels may have changed for another reason (motion)."""
+        step = self.NOISE_STEP
+        diff = np.abs(gray[::step, ::step].astype(np.float32) - previous[::step, ::step])
+        sigma = float(np.mean(diff[diff <= np.percentile(diff, 80)])) * _TRIMMED_MEAN_TO_SIGMA
+        self.noise = sigma if self.noise == 0.0 else 0.8 * self.noise + 0.2 * sigma
+
+    def _moved(self, small: np.ndarray, oldest: np.ndarray, shrink: float) -> bool:
+        """A pixel of the small copy has moved when it changed by a clear part of the contrast,
+        and by more than the noise explains (the small copy averages shrink^2 pixels)."""
+        lo, hi = np.percentile(small, (1, 99))
+        level = max(config.AVERAGE_MOVE_LEVEL * (hi - lo), 4.0 * 2 ** 0.5 * self.noise / shrink, 1.5)
+        return float((np.abs(small - oldest) > level).mean()) > config.AVERAGE_MOVE_AREA
+
+
+# The mean of the smallest 80 % of |x - y| for x, y ~ N(0, sigma) is 0.789 sigma (the
+# difference has deviation sigma * sqrt(2); the factor was checked by simulation).
+_TRIMMED_MEAN_TO_SIGMA = 1.0 / 0.789
 
 
 class SteadyGate:

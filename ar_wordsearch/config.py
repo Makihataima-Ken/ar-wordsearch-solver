@@ -13,6 +13,9 @@ QUAD_MAX_SIDE_RATIO = 3.0  # opposite sides may differ at most this much
 GRID_MIN_SCORE = 0.7       # periodicity score below this means "no grid" (sheet outline alone scores ~0.6)
 COUNT_MIN_CONTRAST = 0.5   # row/column count is trusted above this comb contrast
 CORNER_MAX_SHIFT = 6.0     # px a sub-pixel refinement may move a corner
+STRETCH_MIN_SPAN = 6.0     # gray levels between ink and paper below which a frame is not stretched (noise only)
+EDGE_MIN_RISE = 0.08       # frame-to-paper step an edge sample needs, as a fraction of the contrast around the grid
+EDGE_MIN_RISE_ABS = 3.0    # ... and never fewer gray levels than this
 
 # ---- letter reading and search (T3) ----
 GLYPH_MIN_AREA = 0.015     # components smaller than this fraction of the cell are noise
@@ -36,6 +39,9 @@ STEADY_MOVE_PX = 2.0       # mean corner motion per frame that still counts as "
 STEADY_FRAMES = 5
 VOTE_READS = 5             # reads combined by voting before the letters are trusted
 OCCLUSION_MIN_CORR = 0.4   # a cell correlating less than this with its reference is covered
+AVERAGE_FRAMES = 4         # frames of a still scene averaged against sensor noise (noise falls by sqrt(n))
+AVERAGE_MOVE_LEVEL = 0.06  # a pixel has moved when it changed by this fraction of the contrast (or 4 sigma of noise)
+AVERAGE_MOVE_AREA = 0.004  # more moved pixels than this fraction of the frame: the scene moved, start again
 
 # ---- live pipeline (T5) ----
 VERIFY_EVERY = 30          # in TRACK: one full detection + one fresh read every this many frames

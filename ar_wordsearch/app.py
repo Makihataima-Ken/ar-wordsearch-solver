@@ -43,11 +43,17 @@ def run(args) -> int:
     if not words:
         print(f"error: words file {args.words} contains no words", file=sys.stderr)
         return 2
+    camera = {name: value for name in ("exposure", "gain")
+              if (value := getattr(args, name, None)) is not None}
     try:
-        source = VideoSource(args.source)
+        source = VideoSource(args.source, **camera)
     except SourceError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    if camera and getattr(source, "kind", "") != "camera":
+        print("warning: --exposure and --gain apply to a camera only", file=sys.stderr)
+    for name in getattr(source, "rejected", ()):
+        print(f"warning: the camera did not accept --{name} {camera[name]:g}", file=sys.stderr)
 
     if getattr(args, "lang", "en") == "ar":
         from .arabic import load_arabic_templates
