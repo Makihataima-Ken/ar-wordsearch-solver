@@ -92,26 +92,56 @@ def _count_dots(marks: list[tuple[int, int, float, float]]) -> int:
     return 3 if solidity < 0.76 else 1
 
 
-def extract_arabic(gray: np.ndarray, rows: int, cols: int, whole: bool = False) -> list:
+def _shape(roi: np.ndarray) -> tuple[int, int, float, float]:
+    """(w, h, area, solidity) of the pixels set in a component's bounding-box image."""
+    return roi.shape[1], roi.shape[0], float(roi.sum()), _solidity(np.argwhere(roi)[:, ::-1])
+
+
+def _dot_shapes(labels, cores, core_stats, stat, i, min_core: int = 1) -> list[tuple[int, int, float, float]]:
+    """Shapes to count the dots of mark `i` by. Light dots are cut wide and may run into one blob;
+    when that blob holds several dark cores, these are the dots (three cores: three dots).
+    Cores smaller than `min_core` px are specks, not dots."""
+    x, y, w, h = (int(v) for v in stat[:4])
+    roi = labels[y:y + h, x:x + w] == i
+    inner = np.unique(cores[y:y + h, x:x + w][roi])
+    inner = [k for k in inner.tolist() if k > 0 and core_stats[k][cv2.CC_STAT_AREA] >= min_core]
+    if len(inner) < 2:
+        return [_shape(roi)]
+    shapes = []
+    for k in inner:
+        kx, ky, kw, kh = (int(v) for v in core_stats[k][:4])
+        shapes.append(_shape(cores[ky:ky + kh, kx:kx + kw] == k))
+    return shapes
+
+
+def extract_arabic(gray: np.ndarray, rows: int, cols: int, whole: bool = False, noise: float = 0.0) -> list:
     """Body and dots of every cell of a top-down grid image, in one pass.
 
     The largest connected component of a cell is the letter's body; every other component
-    inside the cell is a mark (dot). Returns, per cell in row-major order, None for an empty
-    cell or (gray-level mask of the body only, body box (x, y, w, h) in the cell,
-    (dot ink above / body area, dot ink below / body area), (dots above, dots below)).
-    With `whole` the mask and the box cover body and dots together (for comparison experiments)."""
+    of the cell is a mark (dot). A component belongs to the cell that holds its center, and may
+    reach ARABIC_OVERHANG of a cell over the border: wide letters (ش ض س ص) fill almost the whole
+    cell, and the warp of a bent sheet is a few pixels off. Components touching the image border
+    (frame remains) and components larger than that (letters run together, grid lines) are dropped.
+    Returns, per cell in row-major order, None for an empty cell or (gray-level mask of the body
+    only, of the cell plus a margin of `ceil(ARABIC_OVERHANG * cell)` px on every side; body box
+    (x, y, w, h) in that mask; (dot ink above / body area, dot ink below / body area); (dots above,
+    dots below)). With `whole` the mask and the box cover body and dots together (for comparison
+    experiments). `noise`: sensor noise left in `gray` (see templates.segment)."""
     h, w = gray.shape
     ch, cw = h // rows, w // cols
     out: list = [None] * (rows * cols)
-    parts = segment(gray, rows, cols)
+    parts = segment(gray, rows, cols, noise)
     if parts is None:
         return out
-    flat, paper, binary = parts
+    flat, paper, binary, core = parts
     n, labels, stats, centers = cv2.connectedComponentsWithStats(binary, connectivity=8)
     x, y, bw, bh, area = (stats[:, i] for i in range(5))
-    col, row = x // cw, y // ch
-    inside = ((x > col * cw) & (x + bw < (col + 1) * cw) & (y > row * ch) & (y + bh < (row + 1) * ch)
-              & (area >= config.ARABIC_MARK_MIN_AREA * ch * cw) & (col < cols) & (row < rows))
+    col = np.minimum((x + bw // 2) // cw, cols - 1)
+    row = np.minimum((y + bh // 2) // ch, rows - 1)
+    mx, my = config.ARABIC_OVERHANG * cw, config.ARABIC_OVERHANG * ch
+    inside = ((x >= col * cw - mx) & (x + bw <= (col + 1) * cw + mx) & (y >= row * ch - my)
+              & (y + bh <= (row + 1) * ch + my) & (x > 0) & (y > 0) & (x + bw < w) & (y + bh < h)
+              & (area >= config.ARABIC_MARK_MIN_AREA * ch * cw))
     inside[0] = False
     cells: dict[int, list[int]] = {}
     for i in np.nonzero(inside)[0].tolist():
@@ -126,20 +156,27 @@ def extract_arabic(gray: np.ndarray, rows: int, cols: int, whole: bool = False) 
         plan.append((cell, body, [i for i in members if i != body]))
     if not plan:
         return out
+    pad = int(np.ceil(config.ARABIC_OVERHANG * max(ch, cw)))
     soft = soft_mask(flat, paper, np.where(is_body, 255, 0).astype(np.uint8)[labels])
+    soft = cv2.copyMakeBorder(soft, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
+    padded = cv2.copyMakeBorder(labels, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
+    _, cores, core_stats, _ = cv2.connectedComponentsWithStats(cv2.bitwise_and(core, binary), connectivity=8)
+    min_core = max(1, round(config.ARABIC_DOT_CORE_MIN_AREA * ch * cw))
     for cell, body, marks in plan:
         sides: tuple[list, list] = ([], [])
         ink = [0.0, 0.0]
         for i in marks:
             below = int((centers[i][1] - y[body]) / bh[body] >= config.ARABIC_ABOVE_SPLIT)
-            roi = labels[y[i]:y[i] + bh[i], x[i]:x[i] + bw[i]] == i
-            sides[below].append((int(bw[i]), int(bh[i]), float(area[i]), _solidity(np.argwhere(roi)[:, ::-1])))
+            sides[below].extend(_dot_shapes(labels, cores, core_stats, stats[i], i, min_core))
             ink[below] += float(area[i])
         r, c = divmod(cell, cols)
-        mask = soft[r * ch:(r + 1) * ch, c * cw:(c + 1) * cw]
+        window = np.s_[r * ch:(r + 1) * ch + 2 * pad, c * cw:(c + 1) * cw + 2 * pad]
         part = [body] + marks if whole else [body]
+        own = cv2.dilate(np.isin(padded[window], part).astype(np.uint8), np.ones((3, 3), np.uint8))
+        mask = soft[window] * own
         x0, y0 = int(x[part].min()), int(y[part].min())
-        box = (x0 - c * cw, y0 - r * ch, int((x[part] + bw[part]).max()) - x0, int((y[part] + bh[part]).max()) - y0)
+        box = (x0 - c * cw + pad, y0 - r * ch + pad,
+               int((x[part] + bw[part]).max()) - x0, int((y[part] + bh[part]).max()) - y0)
         out[cell] = (mask, box, (ink[0] / area[body], ink[1] / area[body]),
                      (_count_dots(sides[0]), _count_dots(sides[1])))
     return out
@@ -193,7 +230,8 @@ def read_cell_arabic(cell_gray: np.ndarray, templates: ArabicTemplateSet) -> Cel
     return _read(extract_arabic(cell_gray, 1, 1), templates)[0]
 
 
-def read_grid_arabic(warp_gray: np.ndarray, layout: GridLayout, templates: ArabicTemplateSet) -> list[list[CellRead]]:
+def read_grid_arabic(warp_gray: np.ndarray, layout: GridLayout, templates: ArabicTemplateSet,
+                     noise: float = 0.0) -> list[list[CellRead]]:
     """Read every cell of a warped grid of Arabic letters."""
-    reads = _read(extract_arabic(warp_gray, layout.rows, layout.cols), templates)
+    reads = _read(extract_arabic(warp_gray, layout.rows, layout.cols, noise=noise), templates)
     return [reads[r * layout.cols:(r + 1) * layout.cols] for r in range(layout.rows)]

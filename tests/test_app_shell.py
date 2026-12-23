@@ -112,6 +112,7 @@ def _fake_source(seen, rejected=()):
         def __init__(self, source, **settings):
             seen.append(settings)
             self.rejected = [name for name in rejected if name in settings]
+            self.size = (1280, 720)                          # what this camera gives, whatever is asked
 
         def __enter__(self):
             return self
@@ -134,6 +135,18 @@ def test_exposure_and_gain_options_reach_the_camera(monkeypatch, capsys):
     assert "did not accept --gain 40" in capsys.readouterr().err
     assert main(args) == 0
     assert seen[1] == {}                                   # nothing asked: the camera stays automatic
+
+
+def test_camera_size_option_reaches_the_camera_and_a_smaller_size_is_reported(monkeypatch, capsys):
+    import ar_wordsearch.app as app
+    seen = []
+    monkeypatch.setattr(app, "VideoSource", _fake_source(seen))
+    args = ["--words", WORDS, "--no-display", "--max-frames", "1"]
+    assert main(args + ["--camera-size", "1920x1080"]) == 0
+    assert seen == [{"size": (1920, 1080)}]
+    assert "the camera gives 1280x720, not 1920x1080" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        main(args + ["--camera-size", "big"])
 
 
 # ---- switching word lists, language and search mode while running ------------------------------

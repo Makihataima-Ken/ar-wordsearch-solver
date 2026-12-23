@@ -31,3 +31,7 @@ Thumbs.db
 # uv specific files
 /uv.log
 uv.lock
+
+# Webcam snapshots (key s): local test data, kept out of the repository
+/data/snapshots/*
+!/data/snapshots/README.md

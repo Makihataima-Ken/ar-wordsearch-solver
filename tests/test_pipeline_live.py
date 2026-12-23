@@ -267,6 +267,33 @@ def test_hand_on_the_sheet_while_reading_is_corrected_after_it_leaves(templates)
     assert statuses(pipeline) == EXPECTED
 
 
+def test_reads_while_tracking_correct_a_letter_misread_at_first(templates, monkeypatch):
+    """The first reads come from nearly the same frames and may share an error. The periodic
+    reads while tracking keep voting, so the letter is corrected and the word found."""
+    import ar_wordsearch.pipeline as pipeline_module
+    from ar_wordsearch.types import CellRead
+    real, calls = pipeline_module.read_grid, []
+
+    def first_reads_misread_m(*args, **kwargs):
+        reads = real(*args, **kwargs)
+        calls.append(1)
+        if len(calls) <= 4:                                  # the M of CAMERA read as a confident N
+            reads = [list(row) for row in reads]
+            reads[4][2] = CellRead("N", 0.97, (("N", 0.97), ("H", 0.60), ("W", 0.50)))
+        return reads
+
+    monkeypatch.setattr(pipeline_module, "read_grid", first_reads_misread_m)
+    monkeypatch.setattr(config, "VERIFY_EVERY", 5)
+    frame, _, _ = make(rot_deg=5)
+    pipeline = Pipeline(EXAMPLE_WORDS, templates)
+    run_until_track(pipeline, frame)
+    assert statuses(pipeline)["CAMERA"] == "missing"
+    for _ in range(40):
+        pipeline.process(frame)
+    assert pipeline.state is State.TRACK
+    assert pipeline.letters == EXAMPLE_1_ROWS and statuses(pipeline) == EXPECTED
+
+
 def test_hand_that_stays_on_a_read_sheet_does_not_cause_reading_again(templates):
     frame, quad, _ = make()
     pipeline = Pipeline(EXAMPLE_WORDS, templates)
@@ -365,3 +392,14 @@ def test_label_is_shown_in_the_status_bar(templates):
     pipeline.label = "fruit | EN"
     assert not np.array_equal(plain, pipeline.process(blank))
     assert not np.array_equal(plain, pipeline.process_still(blank))
+
+
+def test_live_frames_after_a_still_image_do_not_crash(templates):
+    """A still image is solved without votes; live frames of the same scene may follow."""
+    frame, _, _ = make(rot_deg=5)
+    pipeline = Pipeline(EXAMPLE_WORDS, templates)
+    pipeline.process_still(frame)
+    assert pipeline.state is State.TRACK
+    for _ in range(config.VERIFY_EVERY + 5):
+        pipeline.process(frame)
+    assert statuses(pipeline) == EXPECTED

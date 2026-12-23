@@ -1,7 +1,16 @@
 """Entry point: python -m ar_wordsearch --source 0 --words words.txt"""
 
 import argparse
+import re
 import sys
+
+
+def frame_size(text: str) -> tuple[int, int]:
+    """'1920x1080' -> (1920, 1080)."""
+    match = re.fullmatch(r"\s*(\d+)\s*[xX]\s*(\d+)\s*", text)
+    if not match or not all(int(v) > 0 for v in match.groups()):
+        raise argparse.ArgumentTypeError(f"expected WIDTHxHEIGHT such as 1920x1080, not {text!r}")
+    return int(match[1]), int(match[2])
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -22,6 +31,9 @@ def parse_args(argv=None) -> argparse.Namespace:
                         "log2 seconds: -6 = 1/64 s). A short exposure avoids motion blur in a dim room")
     p.add_argument("--gain", type=float, default=None,
                    help="fixed camera gain (driver units); raise it together with a short --exposure")
+    p.add_argument("--camera-size", type=frame_size, default=None, metavar="WxH",
+                   help="ask the camera for this frame size instead of 1280x720, e.g. 1920x1080: more "
+                        "pixels per letter read better (small cells, sheet far away), at some cost in speed")
     p.add_argument("--debug", action="store_true", help="start with debug views on")
     p.add_argument("--report", metavar="PATH", help="write timing report (JSON) at exit")
     p.add_argument("--max-frames", type=int, default=0, help="stop after N frames (0 = no limit)")

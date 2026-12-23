@@ -12,8 +12,8 @@ Each frame goes through one of five states:
 |---|---|---|
 | SEARCH | full grid detection | a grid is found |
 | LOCK | optical-flow tracking, steadiness and sharpness check | 5 still, sharp frames in a row |
-| READ | one letter read per frame, 5 reads combined | 5 reads collected, words searched |
-| TRACK | optical-flow pose, occlusion mask, overlay | tracking fails or another sheet appears |
+| READ | one letter read per frame, 5 reads combined (per cell, the letter read first most often) | 5 reads collected, words searched |
+| TRACK | optical-flow pose, occlusion mask, overlay; the periodic check's read also votes | tracking fails or another sheet appears |
 | LOST | tracker retry, then detection | sheet found again, or 10 frames passed |
 
 The expensive steps (detection, reading) run only on state changes and on a periodic check, so most frames cost one optical-flow update and one overlay warp.

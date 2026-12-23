@@ -108,6 +108,10 @@ class FakeCamera:
     def get(self, prop):
         return self.values.get(prop, 0.0)
 
+    def read(self):
+        w, h = int(self.values[cv2.CAP_PROP_FRAME_WIDTH]), int(self.values[cv2.CAP_PROP_FRAME_HEIGHT])
+        return True, np.zeros((h, w, 3), np.uint8)
+
     def release(self):
         pass
 
@@ -134,3 +138,23 @@ def test_camera_that_refuses_a_setting_is_reported(monkeypatch):
     monkeypatch.setattr(cv2, "VideoCapture", Stubborn)
     with VideoSource(0, exposure=-6, gain=40) as src:
         assert src.rejected == ["exposure"]
+
+
+def test_camera_size_is_asked_for_and_its_frames_are_kept_whole(monkeypatch):
+    """More pixels per cell read better; the frames must not be shrunk back to 1280 px."""
+    monkeypatch.setattr(cv2, "VideoCapture", FakeCamera)
+    with VideoSource(0, size=(1920, 1080)) as src:
+        assert src._cap.values[cv2.CAP_PROP_FRAME_WIDTH] == 1920
+        assert src._cap.values[cv2.CAP_PROP_FRAME_HEIGHT] == 1080
+        assert src.size == (1920, 1080)
+        ok, frame = src.read()
+        assert ok and frame.shape == (1080, 1920, 3)
+
+
+def test_camera_that_keeps_its_own_size_reports_it(monkeypatch):
+    class Small(FakeCamera):
+        def get(self, prop):
+            return {cv2.CAP_PROP_FRAME_WIDTH: 1280.0, cv2.CAP_PROP_FRAME_HEIGHT: 720.0}.get(prop, 0.0)
+    monkeypatch.setattr(cv2, "VideoCapture", Small)
+    with VideoSource(0, size=(1920, 1080)) as src:
+        assert src.size == (1280, 720)

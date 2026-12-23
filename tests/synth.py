@@ -184,3 +184,34 @@ def low_light(frame: np.ndarray, light: float, noise: float, seed: int = 0) -> n
     noise of standard deviation `noise` gray levels (different for every `seed`)."""
     rng = np.random.default_rng(seed)
     return np.clip(frame.astype(np.float32) * light + rng.normal(0, noise, frame.shape), 0, 255).astype(np.uint8)
+
+
+def webcam_cell(cell: np.ndarray, cell_px: int, blur: float) -> np.ndarray:
+    """A clean cell image as the grid warp returns it from a webcam frame in which the cell is
+    `cell_px` px wide: shrunk to that size, softened by the lens (Gaussian `blur` px at that
+    size), then enlarged back. Thin strokes and dots come out light and wide."""
+    small = cv2.resize(cell, (cell_px, cell_px), interpolation=cv2.INTER_AREA)
+    small = cv2.GaussianBlur(small, (0, 0), blur)
+    return cv2.resize(small, cell.shape[::-1], interpolation=cv2.INTER_LINEAR)
+
+
+def webcam_view(sheet, corners, cols: int, cell_px: float, blur: float = 0.8, noise: float = 3.0,
+                rot_deg: float = 5.0, seed: int = 1) -> np.ndarray:
+    """BGR camera frame of a sheet (with `cols` grid columns) held so that one grid cell is about
+    `cell_px` px wide, with lens blur (Gaussian, px) and sensor noise (standard deviation, gray levels)."""
+    grid_w = float(np.linalg.norm(corners[1] - corners[0]))
+    at_scale_1 = 0.85 * 720 / sheet.shape[0]                    # sheet px -> frame px at scale 1 (scene_homography)
+    scale = cell_px * cols / (grid_w * at_scale_1)
+    frame, _, _ = place_in_scene(sheet, corners, rot_deg=rot_deg, scale=scale, seed=seed)
+    frame = cv2.GaussianBlur(frame, (0, 0), blur)
+    noisy = frame + np.random.default_rng(seed).normal(0, noise, frame.shape)
+    return np.clip(noisy, 0, 255).astype(np.uint8)
+
+
+MORE = Path(__file__).parent.parent / "data" / "examples_more"
+
+
+def more_example(name: str) -> tuple[list[str], Path]:
+    """True grid (rows, top first) and words file of a sheet in data/examples_more/."""
+    lines = (MORE / name / "solution" / "answers.txt").read_text(encoding="utf-8").splitlines()[1:]
+    return lines[:lines.index("")], MORE / name / "words.txt"

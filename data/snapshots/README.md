@@ -9,4 +9,15 @@
           "PERDTESIJL", "IRVRTFDSSS", "XUILGLDIRW", "EXICSBTVGP", "LFVRRENROC"]}
 ```
 
+   A snapshot of another sheet also names its words file, which picks the reader (Latin or Arabic):
+
+```json
+{"rows": ["..."], "words": "data/examples_more/en_space/words.txt"}
+```
+
 4. Run `python -m experiments.exp_snapshots` → `results/snapshots.json`.
+
+Snapshots stay on the computer that took them: this folder is in `.gitignore`, only this README
+is in the repository. `tests/test_snapshots.py` reads the snapshots of ar_food and en_space found
+here (with their `.json`) and checks the share of letters and words it gets right; it is skipped
+when there are none.

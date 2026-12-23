@@ -56,7 +56,7 @@ def test_rerank_never_introduces_new_letters():
 
 
 @pytest.mark.parametrize("font", FONTS)
-@pytest.mark.parametrize("pair", ["OQ", "OD", "IL", "UV", "EF", "UL", "CG"])
+@pytest.mark.parametrize("pair", ["OQ", "OD", "IL", "UV", "EF", "UL", "CG", "TI"])
 def test_rerank_settles_look_alike_pairs_both_ways(font, pair):
     a, b = pair
     for true, wrong in ((a, b), (b, a)):
