@@ -1,6 +1,7 @@
 """Synthetic word-search sheets and camera scenes with known ground truth."""
 
 from functools import lru_cache
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -14,6 +15,12 @@ EXAMPLE_2_ROWS = ["MQLEXVGIOCAH", "TOADICWPNOAQ", "UXNSCLYBGRZB", "SLIVFATGXNLS"
                   "CDNBSISREISN", "KDLJRJTYORGR", "IEDTZADWZPHE", "KREXMFILTERK"]
 EXAMPLE_WORDS = ["CAMERA", "PIXEL", "KERNEL", "FILTER", "CORNER", "VISION", "MATRIX", "EDGE", "ROBOT"]
 # Expected on both sheets: all found except ROBOT.
+
+# The two example sheets of Examples.zip (example_1.png, example_2.jpg) and their word list.
+ESSENTIAL = Path(__file__).parent.parent / "data" / "examples_essential"
+EXAMPLE_1_IMAGE = ESSENTIAL / "en_example_1" / "sheet.png"
+EXAMPLE_2_IMAGE = ESSENTIAL / "en_example_2_photo" / "photo.jpg"
+EXAMPLE_WORDS_FILE = ESSENTIAL / "en_example_1" / "words.txt"
 
 PAPER, INK = 250, 20
 

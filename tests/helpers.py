@@ -1,9 +1,24 @@
 """Small builders shared by the test modules."""
 
+import shutil
+from pathlib import Path
+
 import numpy as np
 
 from ar_wordsearch.types import CellRead
-from tests.synth import _glyph
+from tests.synth import EXAMPLE_1_IMAGE, EXAMPLE_2_IMAGE, _glyph
+
+
+def example_image_folder(folder: Path) -> Path:
+    """`folder` filled with the four images of Examples.zip under their names there (both
+    sheets and their solutions), as a source for the image-folder mode."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, image in (("example_1.png", EXAMPLE_1_IMAGE),
+                        ("example_1_solution.png", EXAMPLE_1_IMAGE.parent / "solution" / "solution.png"),
+                        ("example_2.jpg", EXAMPLE_2_IMAGE),
+                        ("example_2_solution.jpg", EXAMPLE_2_IMAGE.parent / "solution" / "solution.jpg")):
+        shutil.copyfile(image, folder / name)
+    return folder
 
 
 def cell_image(ch: str, font: str = "arialbd.ttf", size: int = 64, cap: int = 32) -> np.ndarray:

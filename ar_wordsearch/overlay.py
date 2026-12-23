@@ -197,11 +197,12 @@ def _word_strip(label: str, glyphs: dict, height: int) -> np.ndarray | None:
 
 
 def draw_status_bar(frame: np.ndarray, results: list[WordResult], state: State, fps: float,
-                    glyphs: dict | None = None) -> int:
+                    glyphs: dict | None = None, label: str = "") -> int:
     """Strip along the bottom of the frame: found count, one chip per word (filled in the word's
     highlight color = found, outlined with '?' = uncertain, gray outline = missing), state and
     FPS. Chips wrap to more rows when the frame is narrow. Returns the y where the bar starts.
-    `glyphs` (letter -> image) is used to write words in a script the built-in font lacks."""
+    `glyphs` (letter -> image) is used to write words in a script the built-in font lacks.
+    `label` (ASCII, e.g. the word list and the language) is written in gray before the state."""
     h, w = frame.shape[:2]
     scale = max(0.42, 0.55 * w / 1280)
     thick = 1
@@ -213,19 +214,22 @@ def draw_status_bar(frame: np.ndarray, results: list[WordResult], state: State, 
     tail = f"{state.name}  {fps:4.1f} FPS"
     head_w = cv2.getTextSize(head, _FONT, scale, 2)[0][0]
     tail_w = cv2.getTextSize(tail, _FONT, scale, 2)[0][0]
+    if label:
+        label_w = cv2.getTextSize(label + "  ", _FONT, scale, thick)[0][0]
+        tail_w += label_w
 
     # place the chips: first row shares the line with the head and the tail
     chips, x, row = [], pad + head_w + 2 * pad, 0
     for index, result in enumerate(results):
-        label = result.word + ("?" if result.status == "uncertain" else "")
+        text = result.word + ("?" if result.status == "uncertain" else "")
         strip = None
-        if glyphs and not label.isascii():
-            strip = _word_strip(label, glyphs, row_h - 8)
-        chip_w = (strip.shape[1] if strip is not None else cv2.getTextSize(label, _FONT, scale, thick)[0][0]) + 2 * pad
+        if glyphs and not text.isascii():
+            strip = _word_strip(text, glyphs, row_h - 8)
+        chip_w = (strip.shape[1] if strip is not None else cv2.getTextSize(text, _FONT, scale, thick)[0][0]) + 2 * pad
         limit = w - pad - (tail_w + 2 * pad if row == 0 else 0)
         if x + chip_w > limit and x > pad:
             row, x = row + 1, pad
-        chips.append((index, result, label, x, row, chip_w, strip))
+        chips.append((index, result, text, x, row, chip_w, strip))
         x += chip_w + pad // 2 + 2
     rows = row + 1
     top = h - rows * row_h - pad
@@ -235,8 +239,13 @@ def draw_status_bar(frame: np.ndarray, results: list[WordResult], state: State, 
         return top + pad // 2 + r * row_h + int(row_h * 0.68)
 
     cv2.putText(frame, head, (pad, baseline(0)), _FONT, scale, (255, 255, 255), 2, cv2.LINE_AA)
-    cv2.putText(frame, tail, (w - pad - tail_w, baseline(0)), _FONT, scale, STATE_COLORS[state], 2, cv2.LINE_AA)
-    for index, result, label, x, r, chip_w, strip in chips:
+    if label:
+        cv2.putText(frame, label, (w - pad - tail_w, baseline(0)), _FONT, scale, (190, 190, 190), thick, cv2.LINE_AA)
+        cv2.putText(frame, tail, (w - pad - tail_w + label_w, baseline(0)), _FONT, scale, STATE_COLORS[state], 2,
+                    cv2.LINE_AA)
+    else:
+        cv2.putText(frame, tail, (w - pad - tail_w, baseline(0)), _FONT, scale, STATE_COLORS[state], 2, cv2.LINE_AA)
+    for index, result, text, x, r, chip_w, strip in chips:
         y0, y1 = top + pad // 2 + r * row_h + 3, top + pad // 2 + (r + 1) * row_h - 3
         color = color_for(index)
         if result.status == "found":
@@ -249,10 +258,28 @@ def draw_status_bar(frame: np.ndarray, results: list[WordResult], state: State, 
             cv2.rectangle(frame, (x, y0), (x + chip_w, y1), MISSING_COLOR, 1)
             text_color = MISSING_COLOR
         if strip is None:
-            cv2.putText(frame, label, (x + pad, baseline(r)), _FONT, scale, text_color, thick, cv2.LINE_AA)
+            cv2.putText(frame, text, (x + pad, baseline(r)), _FONT, scale, text_color, thick, cv2.LINE_AA)
             continue
         sy, sx = y0 + 1, x + pad
         region = frame[sy:sy + strip.shape[0], sx:sx + strip.shape[1]]
         alpha = strip[:region.shape[0], :region.shape[1], None].astype(np.float32) / 255.0
         region[:] = (region * (1 - alpha) + np.float32(text_color) * alpha).astype(np.uint8)
     return top
+
+
+def draw_notice(frame: np.ndarray, text: str) -> None:
+    """Short message (ASCII) in white on a dark box, centered near the top of the frame. A long
+    message is written smaller so that it stays inside the frame."""
+    h, w = frame.shape[:2]
+    scale = max(0.5, 0.7 * w / 1280)
+    (tw, th), base = cv2.getTextSize(text, _FONT, scale, 2)
+    room = w - 2 * int(round(12 * scale)) - 8
+    if tw > room:
+        scale *= room / tw
+        (tw, th), base = cv2.getTextSize(text, _FONT, scale, 2)
+    pad = int(round(12 * scale))
+    x0 = max(0, (w - tw) // 2 - pad)
+    x1, y0 = min(w, x0 + tw + 2 * pad), int(round(16 * scale))
+    y1 = y0 + th + base + 2 * pad
+    frame[y0:y1, x0:x1] = (frame[y0:y1, x0:x1].astype(np.uint16) * 50 // 256).astype(np.uint8)
+    cv2.putText(frame, text, (x0 + pad, y0 + pad + th), _FONT, scale, (255, 255, 255), 2, cv2.LINE_AA)

@@ -6,10 +6,11 @@ import numpy as np
 import pytest
 
 from ar_wordsearch.__main__ import main
-from tests.synth import EXAMPLE_1_ROWS, EXAMPLE_WORDS, place_in_scene, render_sheet
+from tests.helpers import example_image_folder
+from tests.synth import (EXAMPLE_1_IMAGE, EXAMPLE_1_ROWS, EXAMPLE_WORDS, EXAMPLE_WORDS_FILE, place_in_scene,
+                         render_sheet)
 
-EXAMPLES = Path(__file__).parent.parent / "data" / "examples"
-WORDS = str(EXAMPLES / "words.txt")
+WORDS = str(EXAMPLE_WORDS_FILE)
 EXPECTED = {w: ("missing" if w == "ROBOT" else "found") for w in EXAMPLE_WORDS}
 
 
@@ -80,7 +81,8 @@ def test_empty_words_file_exits_2_with_one_line(tmp_path, capsys, video):
 
 
 def test_image_folder_is_solved_image_by_image(tmp_path):
-    code, report = run(tmp_path, "--source", str(EXAMPLES), "--words", WORDS)
+    images = example_image_folder(tmp_path / "images")
+    code, report = run(tmp_path, "--source", str(images), "--words", WORDS)
     assert code == 0 and report["frames"] == 4
     assert report["words"] == EXPECTED
 
@@ -89,7 +91,7 @@ def test_still_images_get_their_overlay(tmp_path):
     from ar_wordsearch.pipeline import Pipeline
     from ar_wordsearch.state_machine import State
     from ar_wordsearch.templates import load_templates
-    frame = cv2.imread(str(EXAMPLES / "example_1.png"))
+    frame = cv2.imread(str(EXAMPLE_1_IMAGE))
     pipeline = Pipeline(EXAMPLE_WORDS, load_templates())
     out = pipeline.process_still(frame)
     assert pipeline.state is State.TRACK and {r.word: r.status for r in pipeline.results} == EXPECTED

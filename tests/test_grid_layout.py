@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import cv2
 import numpy as np
 import pytest
@@ -9,9 +7,7 @@ from ar_wordsearch.grid_detect import detect_grid
 from ar_wordsearch.grid_layout import (build_cell_map, build_layout, count_lines, estimate_grid_size,
                                        make_layout, neighbors, remove_long_lines, rotate_layout,
                                        scaled_H_inv, warp_grid)
-from tests.synth import EXAMPLE_1_ROWS, place_in_scene, random_rows, render_sheet
-
-EXAMPLES = Path(__file__).parent.parent / "data" / "examples"
+from tests.synth import EXAMPLE_1_IMAGE, EXAMPLE_1_ROWS, EXAMPLE_2_IMAGE, place_in_scene, random_rows, render_sheet
 
 
 def scene(rows, **kw):
@@ -128,10 +124,10 @@ def test_grid_size_from_detected_corners_end_to_end():
 
 
 def test_grid_size_examples():
-    for name, size in (("example_1.png", (10, 10)), ("example_2.jpg", (12, 12))):
-        frame = cv2.imread(str(EXAMPLES / name))
+    for image, size in ((EXAMPLE_1_IMAGE, (10, 10)), (EXAMPLE_2_IMAGE, (12, 12))):
+        frame = cv2.imread(str(image))
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        assert estimate_grid_size(gray, detect_grid(frame).corners) == size, name
+        assert estimate_grid_size(gray, detect_grid(frame).corners) == size, image.parent.name
 
 
 def test_grid_size_rejects_non_grid_content():

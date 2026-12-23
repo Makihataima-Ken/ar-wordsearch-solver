@@ -138,3 +138,32 @@ Tool: Claude Code (Claude Fable 5.2). Every entry lists what was requested, what
   - Free-path search matched the `?` of an unreadable cell when a word contained `?`.
   - Report corrections: timings in `t6_answers.md` brought in line with `results/scratch.csv`; the 13 px limit stated as word-level with the letter-level limit (16 px) beside it; a caveat on the shape-feature gain; the Otsu / adaptive comparison added; test count in the README.
 - **Not changed (decisions for the team):** version floors in `requirements.txt`; requesting MJPG from the camera (cannot be tested without one); the deliverables only people can produce (PDF, video, snapshots, contributions).
+
+## Switching word lists and language while running
+
+Tool for this entry: Claude Code (Claude Opus 5.5).
+
+- **Requested:** change the words file and the sheet language from the running window instead of restarting with another `--words`; the plan was reviewed and approved by the team before any code.
+- **Accepted:**
+  - `ar_wordsearch/wordlists.py`: `read_list` (one-line errors), `discover` (files and folders: top-level `*.txt` plus every `words.txt` below, so `solution/answers.txt` is left out), `script_of`, `WordLists` (start, step with wrap-around and skipping of unreadable lists, load of any file, reload when the file is saved with other words).
+  - `Pipeline.set_words`, `set_templates`, `set_free_path` (each starts a new search of the sheet) and `Pipeline.label` for the status bar.
+  - `overlay.draw_status_bar(label=...)`, `overlay.draw_notice` (made smaller when the text is too wide).
+  - `app.Controls` with keys `]` `[` `o` (tkinter file dialog) `l` `f`, auto-reload of the words file, `--words` repeatable and accepting folders, `--lang auto` as the new default, report fields `words_file`, `lang`, `free_path`.
+  - Tests first: `tests/test_wordlists.py`, new tests in `test_pipeline_live.py`, `test_overlay.py`, `test_app_shell.py`.
+- **Rejected / corrected:**
+  - The first test for switching free-path mode expected `alternatives` to be empty in straight mode; it counts occurrences in both modes. The test now uses a bent word that only free-path mode finds.
+  - The status-bar loop reused the name `label` for the chip text and overwrote the new parameter (`UnboundLocalError`); the loop variable was renamed.
+  - The first test for long notices passed before the change (the text still fitted at the normal size), and the first image-folder test passed without the re-solve (the next image held the same word). Both were made stricter and seen to fail first.
+  - Key `n` on an image folder solved the image again but the next image replaced it at once; the solved image is now shown again (same mechanism as for a new list).
+- **Known limits:** the file dialog is replaced by a stub in the tests and was not tried by hand. Not verified with a camera.
+
+## One folder for the basic example sheets
+
+Tool for this entry: Claude Code (Claude Opus 5.5).
+
+- **Requested:** gather the example sheets that were outside `data/examples_more/` into one folder, `data/examples_essential/`.
+- **Accepted:**
+  - `data/examples/`, `data/examples_ar/` and `data/examples_path/` moved (git history kept) to `data/examples_essential/{en_example_1, en_example_2_photo, ar_example, path_example}/`, one folder per sheet with `sheet.png` or `photo.jpg`, its `words.txt` and, for the two sheets of `Examples.zip`, `solution/`. The same layout as `data/examples_more/`, so `--words data/examples_essential` gives the four lists and `--source <folder>` solves only that sheet.
+  - Paths in one place: `EXAMPLE_1_IMAGE`, `EXAMPLE_2_IMAGE`, `EXAMPLE_WORDS_FILE` in `tests/synth.py`; `tests/helpers.example_image_folder` rebuilds the old four-image folder for the image-folder tests.
+  - `experiments/exp_examples.py`, `exp_snapshots.py`, `tools/make_arabic_sheet.py`, `tools/make_path_sheet.py`, README, `data/snapshots/README.md` and the reports updated. `docs/superpowers/plans/` and the older entries of this log keep the old paths as a record.
+- **Checked:** `exp_examples` run into a scratch folder gives exactly the committed `results/examples.json`; both sheet generators, run into a scratch folder, write the same sheets and lists as the moved files.

@@ -1,6 +1,6 @@
 # B1 — Arabic letters
 
-Run with `--lang ar`. The sheet holds the 28 isolated Arabic letters; words are listed in normal spelling and are found in all 8 directions (a horizontal Arabic word runs right to left, which is direction (0, −1) of the same search). Example: `python -m ar_wordsearch --source data/examples_ar --words data/examples_ar/words.txt --lang ar`.
+Run with `--lang ar`. The sheet holds the 28 isolated Arabic letters; words are listed in normal spelling and are found in all 8 directions (a horizontal Arabic word runs right to left, which is direction (0, −1) of the same search). Example: `python -m ar_wordsearch --source data/examples_essential/ar_example --words data/examples_essential/ar_example/words.txt --lang ar`.
 
 ## Why Arabic is harder than Latin capitals
 

@@ -16,9 +16,9 @@ Developed and tested with Python 3.14, NumPy 2.5.5 and opencv-python 5.1.0.95 on
 | Option | Meaning |
 |---|---|
 | `--source` | camera index (`0`), a video file, or a folder of images (each image is solved on its own) |
-| `--words` | text file, one word per line |
-| `--lang en\|ar` | alphabet on the sheet: `en` = A–Z (default), `ar` = the 28 Arabic letters |
-| `--free-path` | words may bend at every letter (8 neighbors, no cell twice) |
+| `--words` | text file, one word per line, or a folder of such files (its `*.txt` files and every `words.txt` below it). May be given more than once; keys `[` `]` switch between the lists |
+| `--lang auto\|en\|ar` | alphabet on the sheet: `en` = A–Z, `ar` = the 28 Arabic letters, `auto` (default) = from the letters of the word list. Key `l` switches it |
+| `--free-path` | words may bend at every letter (8 neighbors, no cell twice). Key `f` switches it |
 | `--mirror` | the camera delivers a mirror image: flip every frame before processing |
 | `--exposure N` | fixed camera exposure instead of automatic (driver units; on Windows usually log2 seconds, `-6` = 1/64 s). A short exposure avoids motion blur in a dim room |
 | `--gain N` | fixed camera gain (driver units); raise it together with a short `--exposure` |
@@ -28,11 +28,43 @@ Developed and tested with Python 3.14, NumPy 2.5.5 and opencv-python 5.1.0.95 on
 
 Close the window or press `q` / `Esc` to quit. Other keys: `Space` pause, `s` save the raw frame to `data/snapshots/`, `d` debug view, `r` forget the sheet and search again, `n` next path of each word (with `--free-path`).
 
-Try it without a camera: `python -m ar_wordsearch --source data/examples --words data/examples/words.txt`
+### Switching word lists and language while it runs
 
-Arabic sheet: `python -m ar_wordsearch --source data/examples_ar --words data/examples_ar/words.txt --lang ar` (details and limits in `report/b1_arabic.md`).
+To test several papers without restarting, give `--words` a folder:
 
-Free-path sheet: `python -m ar_wordsearch --source data/examples_path --words data/examples_path/words.txt --free-path` (details in `report/b2_free_path.md`).
+```
+python -m ar_wordsearch --source 0 --words data/examples_more
+```
+
+| Key | Action |
+|---|---|
+| `]` / `[` | next / previous word list (wraps around; a list that cannot be read is skipped with a warning) |
+| `o` | pick any words file in a file dialog; it joins the lists after the current one |
+| `l` | switch the alphabet of the sheet between `en` and `ar` |
+| `f` | switch free-path mode on or off |
+
+A new list sets the alphabet from its own letters (Arabic letters mean `ar`), so `en_space` and `ar_food` can follow each other without pressing `l`. A words file saved again in a text editor is read again by itself within half a second. Every change makes the program find and read the sheet again. On a paused frame or an image folder the shown image is solved again at once. The list name and the alphabet stand in the status bar, and a short message appears at the top after every change.
+
+### Example sheets
+
+`data/examples_essential/` holds the four basic sheets, one folder per sheet with its image and its `words.txt` (the same layout as `data/examples_more/`):
+
+| Folder | Sheet | Extra option |
+|---|---|---|
+| `en_example_1` | example 1 of `Examples.zip`, flat scan, 10×10, with `solution/` | |
+| `en_example_2_photo` | example 2 of `Examples.zip`, photo, 12×12, with `solution/` | |
+| `ar_example` | the 28 Arabic letters (details and limits in `report/b1_arabic.md`) | |
+| `path_example` | free-path words (details in `report/b2_free_path.md`) | `--free-path` |
+
+Try it without a camera:
+
+```
+python -m ar_wordsearch --source data/examples_essential/en_example_1 --words data/examples_essential/en_example_1/words.txt
+python -m ar_wordsearch --source data/examples_essential/ar_example --words data/examples_essential/ar_example/words.txt
+python -m ar_wordsearch --source data/examples_essential/path_example --words data/examples_essential/path_example/words.txt --free-path
+```
+
+With a camera and all four lists: `python -m ar_wordsearch --source 0 --words data/examples_essential` (keys `[` `]`, and `f` for the free-path sheet).
 
 ### More example sheets
 
@@ -58,7 +90,7 @@ python -m ar_wordsearch --source data/examples_more/path_sports --words data/exa
 
 The Arabic lists use normal spelling (`أسد`, `شجرة`, `ذئب`); the program folds them to the 28 letters on the sheet. The sheets are written by `python -m tools.make_more_examples`, which also solves each one and compares it with the ground truth (needs the Windows fonts). To add a sheet, add an entry to `EXAMPLES` in that file.
 
-A missing or empty words file ends the program with exit code 2 and a one-line message.
+A missing or empty words file (or a folder without any) ends the program with exit code 2 and a one-line message. While running, an unusable file only gives a warning and the current list stays.
 
 ## What is on screen
 
@@ -77,7 +109,7 @@ Hold the sheet still for about half a second after it appears: letters are read 
 | `glyphs.py`, `templates.py`, `reader.py`, `features.py` | T3 | glyph extraction and normalization, template matching (NCC), shape features for look-alike letters |
 | `search.py`, `orientation.py` | T3 | exact and tolerant search in 8 directions, choice of the sheet orientation |
 | `state_machine.py`, `tracker.py`, `stability.py`, `occlusion.py` | T4 | states, optical-flow pose tracking, steadiness gate, voting over reads, covered-cell mask |
-| `overlay.py`, `pipeline.py`, `app.py` | T5 | highlight canvas and projection, status bar, per-frame pipeline, window and keys |
+| `overlay.py`, `pipeline.py`, `app.py`, `wordlists.py` | T5 | highlight canvas and projection, status bar, per-frame pipeline, window and keys, word lists switched while running |
 | `arabic.py`, `data/templates_ar.npz` | B1 | Arabic letters: body and dot separation, two-step classification |
 | `path_search.py` | B2 | free-path words: trie and backtracking search |
 | `scratch/` | T6 | NumPy-only homography (DLT, RANSAC), warp, NCC, morphology, connected components; not used by the app |
@@ -95,7 +127,7 @@ pip install pytest
 python -m pytest -q
 ```
 
-(or `uv sync` and `uv run pytest -q`). About 490 tests, two and a half minutes. Sheets and camera scenes are synthetic with a known homography (`tests/synth.py`), so corner positions, letters and word positions are checked against exact ground truth.
+(or `uv sync` and `uv run pytest -q`). About 565 tests, three minutes. Sheets and camera scenes are synthetic with a known homography (`tests/synth.py`), so corner positions, letters and word positions are checked against exact ground truth.
 
 ## Experiments
 

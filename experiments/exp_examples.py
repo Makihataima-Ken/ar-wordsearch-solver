@@ -12,20 +12,20 @@ import cv2
 from ar_wordsearch.pipeline import Pipeline
 from ar_wordsearch.search import load_words
 from ar_wordsearch.templates import load_templates
-from experiments.common import RESULTS, ROOT
-from tests.synth import EXAMPLE_1_ROWS, EXAMPLE_2_ROWS
+from experiments.common import RESULTS
+from tests.synth import EXAMPLE_1_IMAGE, EXAMPLE_1_ROWS, EXAMPLE_2_IMAGE, EXAMPLE_2_ROWS, EXAMPLE_WORDS_FILE
 
-EXAMPLES = {"example_1.png": EXAMPLE_1_ROWS, "example_2.jpg": EXAMPLE_2_ROWS}
+# keyed by the names of the images in Examples.zip
+EXAMPLES = {"example_1.png": (EXAMPLE_1_IMAGE, EXAMPLE_1_ROWS), "example_2.jpg": (EXAMPLE_2_IMAGE, EXAMPLE_2_ROWS)}
 
 
 def main() -> None:
-    folder = ROOT / "data" / "examples"
     out_dir = RESULTS / "examples"
     out_dir.mkdir(parents=True, exist_ok=True)
-    pipeline = Pipeline(load_words(folder / "words.txt"), load_templates())
+    pipeline = Pipeline(load_words(EXAMPLE_WORDS_FILE), load_templates())
     report = {}
-    for name, truth in EXAMPLES.items():
-        frame = cv2.imread(str(folder / name))
+    for name, (image, truth) in EXAMPLES.items():
+        frame = cv2.imread(str(image))
         shown = pipeline.process_still(frame)
         out_name = name.rsplit(".", 1)[0] + "_solved.jpg"
         cv2.imwrite(str(out_dir / out_name), shown)

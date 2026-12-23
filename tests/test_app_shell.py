@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import cv2
@@ -6,10 +7,11 @@ import numpy as np
 import pytest
 
 from ar_wordsearch.__main__ import main
-from ar_wordsearch.app import save_snapshot
+from ar_wordsearch.app import KEY_SPACE, save_snapshot
+from tests.helpers import example_image_folder
+from tests.synth import EXAMPLE_1_IMAGE, EXAMPLE_WORDS_FILE
 
-EXAMPLES = Path(__file__).parent.parent / "data" / "examples"
-WORDS = str(EXAMPLES / "words.txt")
+WORDS = str(EXAMPLE_WORDS_FILE)
 
 
 @pytest.mark.parametrize("keys,closed_property,expected_frames", [
@@ -67,10 +69,11 @@ def test_window_quit_releases_camera_and_writes_report(
 
 def test_run_on_image_folder_writes_report(tmp_path):
     report = tmp_path / "report.json"
-    code = main(["--source", str(EXAMPLES), "--words", WORDS, "--no-display", "--report", str(report)])
+    images = example_image_folder(tmp_path / "images")
+    code = main(["--source", str(images), "--words", WORDS, "--no-display", "--report", str(report)])
     assert code == 0
     data = json.loads(report.read_text())
-    n_images = len([p for p in EXAMPLES.iterdir() if p.suffix.lower() in (".png", ".jpg")])
+    n_images = len([p for p in images.iterdir() if p.suffix.lower() in (".png", ".jpg")])
     assert n_images == 4 and data["frames"] == 4
     assert data["median_fps"] > 0
     assert {"capture", "process"} <= set(data["stage_ms"])
@@ -78,7 +81,8 @@ def test_run_on_image_folder_writes_report(tmp_path):
 
 def test_max_frames_stops_early(tmp_path):
     report = tmp_path / "report.json"
-    code = main(["--source", str(EXAMPLES), "--words", WORDS, "--no-display",
+    images = example_image_folder(tmp_path / "images")
+    code = main(["--source", str(images), "--words", WORDS, "--no-display",
                  "--max-frames", "2", "--report", str(report)])
     assert code == 0 and json.loads(report.read_text())["frames"] == 2
 
@@ -130,3 +134,206 @@ def test_exposure_and_gain_options_reach_the_camera(monkeypatch, capsys):
     assert "did not accept --gain 40" in capsys.readouterr().err
     assert main(args) == 0
     assert seen[1] == {}                                   # nothing asked: the camera stays automatic
+
+
+# ---- switching word lists, language and search mode while running ------------------------------
+
+def run_with_keys(monkeypatch, argv, keys, frame=None, on_key=None, source=None):
+    """Run the app with a window whose keys are `keys` (one per shown frame); the last key must
+    end the run. Returns the report and the frames shown."""
+    import ar_wordsearch.app as app
+    frame = np.full((480, 640, 3), 200, np.uint8) if frame is None else frame
+
+    class Camera:
+        kind, is_live = "camera", True
+
+        def __init__(self, source, **settings):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def read(self):
+            return True, frame.copy()
+
+    remaining, shown = iter(keys), []
+
+    def wait_key(delay):
+        if on_key is not None:
+            on_key(len(shown))
+        return next(remaining)
+
+    if source is None:
+        monkeypatch.setattr(app, "VideoSource", Camera)
+    monkeypatch.setattr(cv2, "imshow", lambda window, image: shown.append(image.copy()))
+    monkeypatch.setattr(cv2, "waitKey", wait_key)
+    monkeypatch.setattr(cv2, "getWindowProperty", lambda window, prop: 1)
+    monkeypatch.setattr(cv2, "destroyAllWindows", lambda: None)
+    report = Path(argv[argv.index("--report") + 1])
+    assert main(argv) == 0
+    return json.loads(report.read_text(encoding="utf-8")), shown
+
+
+def write_list(path: Path, words) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(words), encoding="utf-8")
+    return path
+
+
+def two_lists(tmp_path):
+    first = write_list(tmp_path / "lists" / "a_first.txt", ["CAT", "DOG"])
+    second = write_list(tmp_path / "lists" / "b_second.txt", ["SUN", "MOON", "STAR"])
+    return first, second
+
+
+def test_bracket_keys_step_through_the_lists_of_a_folder(monkeypatch, tmp_path):
+    first, second = two_lists(tmp_path)
+    argv = ["--words", str(tmp_path / "lists"), "--report", str(tmp_path / "r.json")]
+    report, _ = run_with_keys(monkeypatch, argv, [ord("]"), -1, ord("q")])
+    assert report["words_file"] == str(second) and set(report["words"]) == {"SUN", "MOON", "STAR"}
+    report, _ = run_with_keys(monkeypatch, argv, [ord("]"), ord("["), ord("q")])
+    assert report["words_file"] == str(first) and set(report["words"]) == {"CAT", "DOG"}
+    report, _ = run_with_keys(monkeypatch, argv, [ord("["), ord("q")])      # wraps around
+    assert report["words_file"] == str(second)
+
+
+def test_switching_shows_a_notice_and_the_list_in_the_status_bar(monkeypatch, tmp_path):
+    two_lists(tmp_path)
+    argv = ["--words", str(tmp_path / "lists"), "--report", str(tmp_path / "r.json")]
+    _, shown = run_with_keys(monkeypatch, argv, [-1, ord("]"), -1, ord("q")])
+    top = slice(0, 100)
+    assert np.array_equal(shown[0][top], shown[1][top])                  # nothing up there before
+    assert not np.array_equal(shown[1][top], shown[2][top])              # the notice after the key
+    assert not np.array_equal(shown[1][-60:], shown[2][-60:])            # other chips and label
+
+
+def test_words_given_twice_and_a_bad_list_is_skipped_with_a_warning(monkeypatch, tmp_path, capsys):
+    first, second = two_lists(tmp_path)
+    bad = write_list(tmp_path / "bad.txt", [" "])
+    argv = ["--words", str(first), "--words", str(bad), "--words", str(second),
+            "--report", str(tmp_path / "r.json")]
+    report, _ = run_with_keys(monkeypatch, argv, [ord("]"), ord("q")])
+    assert report["words_file"] == str(second)
+    assert "contains no words" in capsys.readouterr().err
+
+
+def test_folder_without_lists_exits_2(tmp_path, capsys):
+    (tmp_path / "empty").mkdir()
+    code = main(["--words", str(tmp_path / "empty"), "--no-display"])
+    err = capsys.readouterr().err
+    assert code == 2 and "no words files" in err and err.strip().count("\n") == 0
+
+
+def test_o_key_opens_any_words_file(monkeypatch, tmp_path):
+    import ar_wordsearch.app as app
+    first, _ = two_lists(tmp_path)
+    other = write_list(tmp_path / "elsewhere" / "words.txt", ["APPLE"])
+    asked = []
+
+    def dialog(start):
+        asked.append(start)
+        return str(other)
+
+    monkeypatch.setattr(app, "ask_words_file", dialog)
+    argv = ["--words", str(first), "--report", str(tmp_path / "r.json")]
+    report, _ = run_with_keys(monkeypatch, argv, [ord("o"), ord("q")])
+    assert asked == [first.parent] and report["words_file"] == str(other) and list(report["words"]) == ["APPLE"]
+
+
+def test_o_key_cancelled_keeps_the_list(monkeypatch, tmp_path):
+    import ar_wordsearch.app as app
+    first, _ = two_lists(tmp_path)
+    monkeypatch.setattr(app, "ask_words_file", lambda start: None)
+    argv = ["--words", str(first), "--report", str(tmp_path / "r.json")]
+    report, _ = run_with_keys(monkeypatch, argv, [ord("o"), ord("q")])
+    assert report["words_file"] == str(first)
+
+
+def test_language_follows_the_list_unless_forced_and_l_switches_it(monkeypatch, tmp_path):
+    latin = write_list(tmp_path / "lists" / "a.txt", ["CAT"])
+    arabic = write_list(tmp_path / "lists" / "b.txt", ["كتاب", "قلم"])
+    report_path = str(tmp_path / "r.json")
+    report, _ = run_with_keys(monkeypatch, ["--words", str(arabic), "--report", report_path], [ord("q")])
+    assert report["lang"] == "ar"
+    report, _ = run_with_keys(monkeypatch, ["--words", str(arabic), "--lang", "en", "--report", report_path],
+                              [ord("q")])
+    assert report["lang"] == "en"
+    report, _ = run_with_keys(monkeypatch, ["--words", str(latin), "--report", report_path], [ord("l"), ord("q")])
+    assert report["lang"] == "ar"
+    report, _ = run_with_keys(monkeypatch, ["--words", str(tmp_path / "lists"), "--report", report_path],
+                              [ord("l"), ord("]"), ord("q")])                 # a new list decides again
+    assert report["lang"] == "ar" and report["words_file"] == str(arabic)
+    report, _ = run_with_keys(monkeypatch, ["--words", str(tmp_path / "lists"), "--report", report_path],
+                              [ord("]"), ord("]"), ord("q")])
+    assert report["lang"] == "en"
+
+
+def test_f_key_switches_free_path_mode(monkeypatch, tmp_path):
+    first, _ = two_lists(tmp_path)
+    argv = ["--words", str(first), "--report", str(tmp_path / "r.json")]
+    report, _ = run_with_keys(monkeypatch, argv, [ord("f"), ord("q")])
+    assert report["free_path"] is True
+    report, _ = run_with_keys(monkeypatch, argv + ["--free-path"], [ord("f"), ord("q")])
+    assert report["free_path"] is False
+
+
+def test_edited_list_is_read_again_while_running(monkeypatch, tmp_path):
+    import ar_wordsearch.app as app
+    first, _ = two_lists(tmp_path)
+    monkeypatch.setattr(app, "RELOAD_INTERVAL", 0.0)
+
+    def edit(n_shown):
+        if n_shown == 1:
+            write_list(first, ["CAT", "DOG", "EMU"])
+            stamp = first.stat().st_mtime + 5
+            os.utime(first, (stamp, stamp))
+
+    argv = ["--words", str(first), "--report", str(tmp_path / "r.json")]
+    report, _ = run_with_keys(monkeypatch, argv, [-1, -1, ord("q")], on_key=edit)
+    assert list(report["words"]) == ["CAT", "DOG", "EMU"]
+
+
+def test_switching_on_an_image_folder_solves_the_shown_image_again(monkeypatch, tmp_path):
+    lists = tmp_path / "lists"
+    write_list(lists / "a.txt", ["ROBOT"])
+    write_list(lists / "b.txt", ["CAMERA", "ZEBRA"])
+    images = tmp_path / "images"                           # one image: nothing else would be solved
+    images.mkdir()
+    (images / "sheet.png").write_bytes(EXAMPLE_1_IMAGE.read_bytes())
+    argv = ["--source", str(images), "--words", str(lists), "--report", str(tmp_path / "r.json")]
+    report, shown = run_with_keys(monkeypatch, argv, [ord("]"), ord("q")], source=images)
+    assert report["words"] == {"CAMERA": "found", "ZEBRA": "missing"} and len(shown) == 2
+
+
+def test_switching_while_paused_solves_the_paused_frame_and_the_video_goes_on(monkeypatch, tmp_path):
+    lists = tmp_path / "lists"
+    write_list(lists / "a.txt", ["ZEBRA"])
+    write_list(lists / "b.txt", ["CAMERA", "PIXEL"])
+    frame = cv2.imread(str(EXAMPLE_1_IMAGE))
+    argv = ["--words", str(lists), "--report", str(tmp_path / "r.json")]
+    keys = [KEY_SPACE, ord("]"), -1, KEY_SPACE, -1, ord("q")]
+    report, shown = run_with_keys(monkeypatch, argv, keys, frame=frame)
+    h = frame.shape[0]
+    middle = slice(h // 4, 3 * h // 4)
+    assert not np.array_equal(shown[1][middle], shown[2][middle])     # highlights on the paused frame
+    assert report["frames"] == 3 and set(report["words"]) == {"CAMERA", "PIXEL"}
+
+
+def test_switching_to_a_list_with_arabic_path_on_a_latin_console_does_not_crash(monkeypatch, tmp_path):
+    import io
+    import sys
+    lists = tmp_path / "lists"
+    write_list(lists / "a.txt", ["CAT"])
+    write_list(lists / "طعام" / "words.txt", ["خبز"])
+    bad = write_list(lists / "قائمة.txt", [" "])
+    out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")              # a Windows console
+    err = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", out)
+    monkeypatch.setattr(sys, "stderr", err)
+    argv = ["--words", str(lists), "--report", str(tmp_path / "r.json")]
+    report, _ = run_with_keys(monkeypatch, argv, [ord("]"), ord("q")])
+    assert report["words_file"] == str(lists / "طعام" / "words.txt") and report["lang"] == "ar"
+    assert bad.exists()                                                  # skipped with a warning on the way

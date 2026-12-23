@@ -231,3 +231,30 @@ def test_status_bar_wraps_long_word_lists_inside_the_frame():
     assert top_narrow > 240
     for i in range(10):
         assert has_color(narrow[top_narrow:], ov.color_for(i))
+
+
+def test_status_bar_label_is_written_before_the_state():
+    plain = np.full((720, 1280, 3), 128, np.uint8)
+    labelled = plain.copy()
+    top_plain = ov.draw_status_bar(plain, RESULTS, State.TRACK, 30.0)
+    top_labelled = ov.draw_status_bar(labelled, RESULTS, State.TRACK, 30.0, label="en_space | EN")
+    assert top_plain == top_labelled
+    right = slice(1280 - 420, 1280 - 200)                      # just left of "TRACK  30.0 FPS"
+    assert not np.array_equal(plain[top_plain:, right], labelled[top_labelled:, right])
+
+
+def test_notice_is_drawn_near_the_top_and_leaves_the_rest_alone():
+    frame = np.full((480, 640, 3), 128, np.uint8)
+    ov.draw_notice(frame, "words: en_space (12) | EN")
+    assert not np.array_equal(frame[:80], np.full_like(frame[:80], 128))
+    assert np.array_equal(frame[120:], np.full_like(frame[120:], 128))
+    assert (frame[:80] == 255).any()                           # white text on a dark box
+
+
+def test_long_notice_is_made_smaller_to_fit_the_frame():
+    frame = np.full((480, 640, 3), 128, np.uint8)
+    text = "warning: cannot read words file C:/Users/someone/Documents/word search/lists/animals/words.txt: No such file"
+    assert cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 2)[0][0] > 640       # too wide at the normal size
+    ov.draw_notice(frame, text)
+    xs = np.nonzero((frame == 255).all(axis=2).any(axis=0))[0]
+    assert xs.size and xs.min() > 4 and xs.max() < 640 - 4
