@@ -8,14 +8,17 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .overlay import draw_notice
 from .pipeline import Pipeline
-from .search import load_words
 from .templates import load_templates
 from .video import FpsMeter, SourceError, StageTimer, VideoSource
+from .wordlists import WordListError, WordLists, discover, script_of
 
 WINDOW = "AR Word Search"
 SNAPSHOT_DIR = Path("data") / "snapshots"
 KEY_ESC, KEY_SPACE = 27, 32
+RELOAD_INTERVAL = 0.5      # s between two looks at whether the words file was saved again
+NOTICE_SECONDS = 2.0       # how long a message stays on screen after a key
 
 
 def save_snapshot(frame: np.ndarray, directory: Path = SNAPSHOT_DIR) -> Path:
@@ -31,18 +34,173 @@ def save_snapshot(frame: np.ndarray, directory: Path = SNAPSHOT_DIR) -> Path:
     return path
 
 
-def run(args) -> int:
+def ask_words_file(start: Path) -> str | None:
+    """File dialog to pick a words file; None when cancelled or when tkinter is missing.
+    The video stands still while the dialog is open."""
     try:
-        words = load_words(args.words)
-    except OSError as exc:
-        print(f"error: cannot read words file {args.words}: {exc.strerror or exc}", file=sys.stderr)
+        import tkinter
+        from tkinter import filedialog
+    except ImportError:
+        print("warning: tkinter is missing, so there is no file dialog: give --words a folder "
+              "and use the [ ] keys", file=sys.stderr)
+        return None
+    root = tkinter.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)                      # in front of the video window
+    try:
+        path = filedialog.askopenfilename(parent=root, title="Words file", initialdir=str(start),
+                                          filetypes=[("Word lists", "*.txt"), ("All files", "*.*")])
+    finally:
+        root.destroy()
+    return path or None
+
+
+def load_reader(lang: str):
+    """Letter templates for the alphabet on the sheet (both loaders keep what they loaded)."""
+    if lang == "ar":
+        from .arabic import load_arabic_templates
+        return load_arabic_templates()
+    return load_templates()
+
+
+def _ascii(text: str) -> str:
+    """OpenCV's built-in font draws ASCII only."""
+    return text.encode("ascii", "replace").decode("ascii")
+
+
+def _print(text: str, error: bool = False) -> None:
+    """print() that survives a console without the letters of a file name (a Windows code page
+    and an Arabic folder name): such letters become '?'."""
+    stream = sys.stderr if error else sys.stdout
+    try:
+        print(text, file=stream)
+    except UnicodeEncodeError:
+        encoding = getattr(stream, "encoding", None) or "ascii"
+        print(text.encode(encoding, "replace").decode(encoding), file=stream)
+
+
+class Controls:
+    """What the keys change while the program runs: the word list (`]` `[` `o`, or saving the
+    file), the alphabet of the sheet (`l`) and the search mode (`f`). Every change makes the
+    pipeline search and read the sheet again. A new list also sets the alphabet from its letters."""
+
+    def __init__(self, lists: WordLists, lang: str, debug: bool = False, free_path: bool = False,
+                 clock=time.monotonic):
+        self.lists, self.lang, self._clock = lists, lang, clock
+        self.pipeline = Pipeline(lists.words, load_reader(lang), debug=debug, free_path=free_path)
+        self._notice, self._notice_until = "", float("-inf")
+        self._update_label()
+
+    def handle_key(self, key: int) -> bool:
+        """Act on a key. True when the pipeline changed, so the frame on screen is out of date."""
+        if key == ord("]"):
+            return self.step(1)
+        if key == ord("["):
+            return self.step(-1)
+        if key == ord("o"):
+            return self.open_file()
+        if key == ord("l"):
+            return self.set_lang("en" if self.lang == "ar" else "ar")
+        if key == ord("f"):
+            return self.set_free_path(not self.pipeline.free_path)
+        return False
+
+    def step(self, delta: int) -> bool:
+        if len(self.lists.files) < 2:
+            self._say("only one word list: give --words a folder, or press o")
+            return False
+        try:
+            skipped = self.lists.step(delta)
+        except WordListError as exc:
+            self._warn(f"{exc}; no other word list can be used")
+            return False
+        for message in skipped:
+            self._warn(message)
+        return self._use_list()
+
+    def open_file(self) -> bool:
+        path = ask_words_file(self.lists.path.parent)
+        if path is None:
+            return False
+        try:
+            self.lists.load(path)
+        except WordListError as exc:
+            self._warn(str(exc))
+            return False
+        return self._use_list()
+
+    def poll(self) -> bool:
+        """Read the words file again when it was saved with other words. True when it was."""
+        try:
+            if not self.lists.reload_if_changed():
+                return False
+        except WordListError as exc:
+            self._warn(f"{exc}; the previous words stay")
+            return False
+        return self._use_list(reloaded=True)
+
+    def set_lang(self, lang: str) -> bool:
+        self.lang = lang
+        self.pipeline.set_templates(load_reader(lang))
+        self._update_label()
+        self._say(f"sheet language: {lang.upper()}")
+        return True
+
+    def set_free_path(self, free_path: bool) -> bool:
+        self.pipeline.set_free_path(free_path)
+        self._update_label()
+        self._say("free path: words may bend at every letter" if free_path else "straight words only")
+        return True
+
+    def draw(self, frame: np.ndarray) -> np.ndarray:
+        """The frame to show: a copy with the latest message on it while that lasts."""
+        if self._clock() >= self._notice_until:
+            return frame
+        frame = frame.copy()
+        draw_notice(frame, self._notice)
+        return frame
+
+    def _use_list(self, reloaded: bool = False) -> bool:
+        lang = script_of(self.lists.words)
+        if lang != self.lang:
+            self.lang = lang
+            self.pipeline.set_templates(load_reader(lang))
+        self.pipeline.set_words(self.lists.words)
+        self._update_label()
+        n = len(self.lists.words)
+        self._say(f"{'words reloaded' if reloaded else 'words'}: {self.lists.label} ({n}) | {lang.upper()}",
+                  console=f"words: {self.lists.path} ({n} words, {lang})")
+        return True
+
+    def _update_label(self) -> None:
+        parts = [self.lists.label, self.lang.upper()] + (["PATH"] if self.pipeline.free_path else [])
+        self.pipeline.label = _ascii(" | ".join(parts))
+
+    def _say(self, notice: str, console: str | None = None) -> None:
+        _print(console or notice)
+        self._show(notice)
+
+    def _warn(self, message: str) -> None:
+        _print(f"warning: {message}", error=True)
+        self._show(f"warning: {message}")
+
+    def _show(self, notice: str) -> None:
+        self._notice, self._notice_until = _ascii(notice), self._clock() + NOTICE_SECONDS
+
+
+def run(args) -> int:
+    paths = [args.words] if isinstance(args.words, (str, Path)) else list(args.words)
+    lists = WordLists(discover(paths), interval=RELOAD_INTERVAL)
+    if not lists.files:
+        _print(f"error: no words files in {', '.join(map(str, paths))}", error=True)
         return 2
-    except UnicodeDecodeError:
-        print(f"error: words file {args.words} is not UTF-8 text (save it as UTF-8)", file=sys.stderr)
+    try:
+        skipped = lists.start()
+    except WordListError as exc:
+        _print(f"error: {exc}", error=True)
         return 2
-    if not words:
-        print(f"error: words file {args.words} contains no words", file=sys.stderr)
-        return 2
+    for message in skipped:
+        _print(f"warning: {message}", error=True)
     camera = {name: value for name in ("exposure", "gain")
               if (value := getattr(args, name, None)) is not None}
     try:
@@ -55,20 +213,29 @@ def run(args) -> int:
     for name in getattr(source, "rejected", ()):
         print(f"warning: the camera did not accept --{name} {camera[name]:g}", file=sys.stderr)
 
-    if getattr(args, "lang", "en") == "ar":
-        from .arabic import load_arabic_templates
-        templates = load_arabic_templates()
-    else:
-        templates = load_templates()
-    pipeline = Pipeline(words, templates, debug=args.debug, free_path=getattr(args, "free_path", False))
+    lang = getattr(args, "lang", "auto")
+    if lang not in ("en", "ar"):
+        lang = script_of(lists.words)
+    controls = Controls(lists, lang, debug=args.debug, free_path=getattr(args, "free_path", False))
+    pipeline = controls.pipeline
     stills = source.kind == "images"                       # unrelated images: solve each one completely
     fps, timer = FpsMeter(), StageTimer()
     frames, paused, exit_code = 0, False, 0
     raw = shown = None
+    again = False                                          # show the current frame once more, solved anew
     delay = 1500 if stills else 1                          # let still images stay visible
+
+    def solve_again() -> np.ndarray:
+        """After a change, solve the frame on screen when no new frame comes (still image or
+        paused camera). A paused camera then goes on from a fresh search."""
+        out = pipeline.process_still(raw, fps.fps)
+        if not stills:
+            pipeline.reset()
+        return out
+
     with source:
         while True:
-            if not paused or shown is None:
+            if (not paused and not again) or shown is None:
                 with timer.stage("capture"):
                     ok, raw = source.read()
                     if ok and args.mirror:
@@ -82,9 +249,11 @@ def run(args) -> int:
                 fps.tick()
                 with timer.stage("process"):
                     shown = pipeline.process_still(raw, fps.fps) if stills else pipeline.process(raw, fps.fps)
+            again = False
+            changed = controls.poll()                      # the words file was saved with other words
             if not args.no_display:
                 with timer.stage("draw"):
-                    cv2.imshow(WINDOW, shown)
+                    cv2.imshow(WINDOW, controls.draw(shown))
                 key = cv2.waitKey(delay) & 0xFF
                 if key in (ord("q"), KEY_ESC):
                     break
@@ -105,7 +274,11 @@ def run(args) -> int:
                 elif key == ord("n"):                      # free-path mode: next way to trace each word
                     pipeline.next_alternative()
                     if stills:
-                        shown = pipeline.process_still(raw, fps.fps)
+                        shown, again = pipeline.process_still(raw, fps.fps), True
+                elif controls.handle_key(key):             # ] [ o l f: other words, alphabet or mode
+                    changed = True
+            if changed and (stills or paused):
+                shown, again = solve_again(), True
             if args.max_frames and frames >= args.max_frames:
                 break
     if not args.no_display:
@@ -117,6 +290,7 @@ def run(args) -> int:
                   "final_state": pipeline.state.name,
                   "words": {r.word: r.status for r in pipeline.results},
                   "paths_per_word": pipeline.alternatives if pipeline.free_path else None,
+                  "words_file": str(lists.path), "lang": controls.lang, "free_path": pipeline.free_path,
                   "stage_ms": timer.summary(), "pipeline_stage_ms": stats["stage_ms"]}
         Path(args.report).write_text(json.dumps(report, indent=2))
     return exit_code

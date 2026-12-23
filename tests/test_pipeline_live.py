@@ -311,3 +311,57 @@ def test_noise_does_not_make_a_blurred_frame_readable(templates):
     for i in range(40):
         pipeline.process(pp.add_gaussian_noise(sharp, 10, seed=200 + i))
     assert pipeline.state is State.TRACK and statuses(pipeline) == EXPECTED
+
+
+# ---- switching the word list, the reader and the search mode while running -------------------
+
+def test_new_word_list_forgets_the_sheet_and_solves_with_the_new_words(templates):
+    frame, _, _ = make(rot_deg=6, tilt_deg=8)
+    pipeline = Pipeline(EXAMPLE_WORDS, templates)
+    run_until_track(pipeline, frame)
+    frames_before = pipeline.stats["frames"]
+    pipeline.set_words(["EDGE", "PIXEL", "ZEBRA"])
+    assert pipeline.state is State.SEARCH and pipeline.words == ["EDGE", "PIXEL", "ZEBRA"]
+    assert statuses(pipeline) == {"EDGE": "missing", "PIXEL": "missing", "ZEBRA": "missing"}
+    assert pipeline.stats["frames"] == frames_before          # counters belong to the whole run
+    run_until_track(pipeline, frame)
+    assert statuses(pipeline) == {"EDGE": "found", "PIXEL": "found", "ZEBRA": "missing"}
+
+
+def test_new_templates_forget_the_sheet_and_read_with_them(templates):
+    from ar_wordsearch.arabic import load_arabic_templates
+    frame, _, _ = make(rot_deg=6, tilt_deg=8)
+    pipeline = Pipeline(EXAMPLE_WORDS, templates)
+    run_until_track(pipeline, frame)
+    arabic = load_arabic_templates()
+    pipeline.set_templates(arabic)
+    assert pipeline.state is State.SEARCH and pipeline.templates is arabic and pipeline.letters == []
+    pipeline.set_templates(templates)
+    run_until_track(pipeline, frame)
+    assert statuses(pipeline) == EXPECTED
+
+
+def test_free_path_mode_can_be_switched_while_running(templates):
+    bent = "ELGN"                                             # cells (0,0) (0,1) (1,1) (1,0): turns twice
+    assert not find_exact(EXAMPLE_1_ROWS, bent)
+    frame, _, _ = make(rot_deg=6, tilt_deg=8)
+    pipeline = Pipeline(["CAMERA", bent], templates)
+    run_until_track(pipeline, frame)
+    assert statuses(pipeline)["CAMERA"] == "found" and statuses(pipeline)[bent] != "found"
+    pipeline.set_free_path(True)
+    assert pipeline.free_path and pipeline.state is State.SEARCH
+    run_until_track(pipeline, frame)
+    assert statuses(pipeline) == {"CAMERA": "found", bent: "found"}
+    pipeline.set_free_path(False)
+    assert not pipeline.free_path
+    run_until_track(pipeline, frame)
+    assert statuses(pipeline)[bent] != "found"
+
+
+def test_label_is_shown_in_the_status_bar(templates):
+    blank = np.full((480, 640, 3), 200, np.uint8)
+    pipeline = Pipeline(EXAMPLE_WORDS, templates)
+    plain = pipeline.process(blank)
+    pipeline.label = "fruit | EN"
+    assert not np.array_equal(plain, pipeline.process(blank))
+    assert not np.array_equal(plain, pipeline.process_still(blank))

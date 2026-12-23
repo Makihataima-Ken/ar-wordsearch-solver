@@ -7,11 +7,15 @@ import sys
 def parse_args(argv=None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="ar_wordsearch", description="Real-time AR word search solver")
     p.add_argument("--source", default="0", help="camera index, video file or image folder")
-    p.add_argument("--words", required=True, help="text file with one word per line")
-    p.add_argument("--lang", choices=["en", "ar"], default="en",
-                   help="alphabet printed on the sheet: en = A-Z, ar = the 28 Arabic letters")
+    p.add_argument("--words", required=True, action="append",
+                   help="text file with one word per line, or a folder of them (its *.txt files and every "
+                        "words.txt below it); may be given more than once. Keys [ and ] switch the list")
+    p.add_argument("--lang", choices=["auto", "en", "ar"], default="auto",
+                   help="alphabet printed on the sheet: en = A-Z, ar = the 28 Arabic letters, auto = from the "
+                        "letters of the word list (default). Key l switches it")
     p.add_argument("--free-path", action="store_true",
-                   help="words may bend at every letter (8 neighbors, no cell twice); key n shows the next path")
+                   help="words may bend at every letter (8 neighbors, no cell twice); key n shows the next path, "
+                        "key f switches the mode")
     p.add_argument("--mirror", action="store_true", help="camera delivers a mirrored image: flip it first")
     p.add_argument("--exposure", type=float, default=None,
                    help="fixed camera exposure instead of automatic (driver units; on Windows usually "

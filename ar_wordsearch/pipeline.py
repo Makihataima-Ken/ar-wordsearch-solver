@@ -69,6 +69,7 @@ class Pipeline:
     def __init__(self, words: list[str], templates: TemplateSet, debug: bool = False, free_path: bool = False):
         self.words, self.templates, self.debug = list(words), templates, debug
         self.free_path = free_path                 # words may bend at every letter (path_search)
+        self.label = ""                            # shown in the status bar (word list, language)
         self._solver = solve_paths if free_path else solve
         self._choice: dict[str, int] = {}          # free-path: which of a word's paths is shown
         self.timer = StageTimer()
@@ -94,6 +95,23 @@ class Pipeline:
         self._travel = 0.0
         self._last_tracked = None
         self._solved_letters = None
+
+    def set_words(self, words: list[str]) -> None:
+        """Use another word list. The sheet is found and read again, since the side of the
+        sheet that is up is chosen with the help of the words."""
+        self.words = list(words)
+        self.reset()
+
+    def set_templates(self, templates: TemplateSet) -> None:
+        """Read with other letter templates (English or Arabic) from the next sheet on."""
+        self.templates = templates
+        self.reset()
+
+    def set_free_path(self, free_path: bool) -> None:
+        """Switch between straight words and words that may bend at every letter."""
+        self.free_path = free_path
+        self._solver = solve_paths if free_path else solve
+        self.reset()
 
     @property
     def corners(self) -> np.ndarray | None:
@@ -145,7 +163,8 @@ class Pipeline:
         if self.debug:
             self._draw_debug(out)
         with self.timer.stage("status"):
-            draw_status_bar(out, self.results, self.state, fps, getattr(self.templates, "display", None))
+            draw_status_bar(out, self.results, self.state, fps, getattr(self.templates, "display", None),
+                            self.label)
         return out
 
     def process_still(self, frame_bgr: np.ndarray, fps: float = 0.0) -> np.ndarray:
@@ -168,7 +187,8 @@ class Pipeline:
             project_overlay(out, self._highlights(), scaled_H_inv(layout, CANVAS_CELL))
         if self.debug:
             self._draw_debug(out)
-        draw_status_bar(out, self.results, self.state, fps, getattr(self.templates, "display", None))
+        draw_status_bar(out, self.results, self.state, fps, getattr(self.templates, "display", None),
+                        self.label)
         return out
 
     # -- helpers --------------------------------------------------------------------------
