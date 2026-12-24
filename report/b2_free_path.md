@@ -13,10 +13,10 @@ Run with `--free-path`. A word may turn at every letter: each next letter lies i
 
 | Grid | Free-path search | Straight 8-direction search | Words found |
 |---|---|---|---|
-| Bent-word sheet 10×10, 8 words | 0.13 ms | 0.23 ms | 7 (one word is absent) |
-| Random 16×16, 10 words | 0.16 ms | 1.21 ms | 0 |
-| 16×16 with 7 bent words planted, 10 words | 0.27 ms | 0.95 ms | 7 |
-| Worst case: 16×16 of one letter, word of 8 equal letters | 0.16 ms | 3.10 ms | 1 (50 paths, capped) |
+| Bent-word sheet 10×10, 8 words | 0.23 ms | 0.26 ms | 7 (one word is absent) |
+| Random 16×16, 10 words | 0.27 ms | 0.90 ms | 0 |
+| 16×16 with 7 bent words planted, 10 words | 0.25 ms | 0.73 ms | 7 |
+| Worst case: 16×16 of one letter, word of 8 equal letters | 0.13 ms | 2.81 ms | 1 (50 paths, capped) |
 
 The budget was one frame time (66 ms); the search takes under 0.3 ms. It is faster than the straight search because the trie rejects most start cells after one or two letters, while the straight search tests each word in 8 directions separately.
 
@@ -27,4 +27,4 @@ The budget was one frame time (66 ms); the search takes under 0.3 ms. It is fast
 - **Chance matches.** With free paths a short word can appear by accident: on the test sheet (random filler letters) EDGE has 6 paths and CAMERA 2, although each was planted once. The program cannot know which one the puzzle author meant; it shows the first and offers the others with `n`. For the same reason an absent short word may be reported as found.
 - **No tolerant matching.** Only the best-read letter of each cell is used, so one misread letter loses the word. Allowing substitutions here would connect almost any word somewhere.
 - Past the cap (50 paths per word) or the step budget, further paths are not listed.
-- Not verified with a printed sheet and a camera.
+- On four webcam photos of printed sheets, 0.998 of the letters are right and all 31 words are found (`results/snapshots.json`); its live tracking was not measured separately.
