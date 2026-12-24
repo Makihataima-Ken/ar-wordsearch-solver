@@ -2,8 +2,7 @@
 1280x720 webcam, each with its true grid and words file. Hairlines of serif letters and small
 Arabic dots come out light in these frames; this checks that the reader keeps them.
 
-The snapshots stay on the computer that took them (the folder is in .gitignore); without any
-snapshot of a sheet its test is skipped."""
+Without any snapshot of a sheet its test is skipped."""
 
 import json
 from pathlib import Path

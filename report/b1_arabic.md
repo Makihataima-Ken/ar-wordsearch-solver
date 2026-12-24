@@ -52,4 +52,4 @@ Dots stay visible as separate marks down to about **28 px per cell**. Below that
 - Needs sharp frames: with blur or motion blur at 27 px cells and an unknown font, 40–50 % of the letters are wrong.
 - A font far from the 8 template fonts reads poorly (0.51 for the worst held-out font).
 - The debug view (`d`) cannot print Arabic letters and shows `?` in their place.
-- On nine webcam photos of four printed sheets, 0.908 of the letters are right in single frames and 86 of 92 words are placed (`results/snapshots.json`); the weakest is a 10×10 sheet with 30 px cells (0.83). The tables above are synthetic.
+- On nine webcam photos of four printed sheets, 0.907 of the letters are right in single frames and 86 of 92 words are placed (`results/snapshots.json`); the weakest is a 10×10 sheet with 30 px cells (0.82). The tables above are synthetic.

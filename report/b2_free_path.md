@@ -27,4 +27,4 @@ The budget was one frame time (66 ms); the search takes under 0.3 ms. It is fast
 - **Chance matches.** With free paths a short word can appear by accident: on the test sheet (random filler letters) EDGE has 6 paths and CAMERA 2, although each was planted once. The program cannot know which one the puzzle author meant; it shows the first and offers the others with `n`. For the same reason an absent short word may be reported as found.
 - **No tolerant matching.** Only the best-read letter of each cell is used, so one misread letter loses the word. Allowing substitutions here would connect almost any word somewhere.
 - Past the cap (50 paths per word) or the step budget, further paths are not listed.
-- On four webcam photos of printed sheets, 0.998 of the letters are right and all 31 words are found (`results/snapshots.json`); its live tracking was not measured separately.
+- On four webcam photos of printed sheets, all letters are right and all 31 words are found (`results/snapshots.json`); its live tracking was not measured separately.

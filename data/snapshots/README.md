@@ -20,7 +20,8 @@
 
 4. Run `python -m experiments.exp_snapshots` → `results/snapshots.json`.
 
-Snapshots stay on the computer that took them: this folder is in `.gitignore`, only this README
-is in the repository. `tests/test_snapshots.py` reads the snapshots of ar_food and en_space found
+Snapshots are ignored by git (`.gitignore`), so that nobody is published by accident. To put one in
+the repository, check its background, then add its three files by name:
+`git add -f data/snapshots/<name>.png data/snapshots/<name>.json data/snapshots/solved/<name>.png`. `tests/test_snapshots.py` reads the snapshots of ar_food and en_space found
 here (with their `.json`) and checks the share of letters and words it gets right; it is skipped
 when there are none.

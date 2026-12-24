@@ -124,13 +124,13 @@ The slowest frame (140–170 ms) is the first read, which tries four orientation
 
 ## 8. Results on a real camera
 
-**Snapshots** (`results/snapshots.json`): 22 frames at 1280×720 in normal room light, 11 printed sheets held by hand, upright, at 90° and at 180°, cells about 27–65 px. Every frame is solved on its own.
+**Snapshots** (`results/snapshots.json`): 22 frames at 1280×720 in normal room light, 11 printed sheets held by hand, upright, at 90° and at 180°, cells about 27–65 px. Every frame is solved on its own. Seven frames were cropped to remove bystanders.
 
 | Sheets | Frames | Letters right | Words placed |
 |---|---|---|---|
-| English | 9 | 0.926 | 83 of 86 |
-| Arabic (B1) | 9 | 0.908 | 86 of 92 |
-| Bent words (B2) | 4 | 0.998 | 31 of 31 |
+| English | 9 | 0.927 | 83 of 86 |
+| Arabic (B1) | 9 | 0.907 | 86 of 92 |
+| Bent words (B2) | 4 | 1.000 | 31 of 31 |
 | All | 22 | 0.929 | 200 of 209 |
 
 The grid had the right size in all 22, and the word that is not on the sheet was never reported. The worst frame reads 0.81 of its letters.

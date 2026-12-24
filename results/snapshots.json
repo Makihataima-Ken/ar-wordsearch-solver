@@ -312,8 +312,8 @@
       "letters": 144,
       "free_path": true,
       "condition": "normal",
-      "correct": 143,
-      "accuracy": 0.9930555555555556,
+      "correct": 144,
+      "accuracy": 1.0,
       "words_found": [
         "FRANCE",
         "BRAZIL",
@@ -381,8 +381,8 @@
       "letters": 64,
       "free_path": false,
       "condition": "normal",
-      "correct": 63,
-      "accuracy": 0.984375,
+      "correct": 64,
+      "accuracy": 1.0,
       "words_found": [
         "BREAD",
         "APPLE",
@@ -446,8 +446,8 @@
       "letters": 100,
       "free_path": false,
       "condition": "normal",
-      "correct": 83,
-      "accuracy": 0.83,
+      "correct": 82,
+      "accuracy": 0.82,
       "words_found": [
         "نمر",
         "حصان",
@@ -618,9 +618,9 @@
       ]
     }
   ],
-  "overall_accuracy": 0.7207274539113104,
+  "overall_accuracy": 0.7209765819631291,
   "by_condition": {
-    "normal": 0.9290301862556197,
+    "normal": 0.9293513166345536,
     "dim": 0.0
   }
 }

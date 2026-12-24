@@ -256,3 +256,11 @@ Tool for this entry: Claude Code (Claude Opus 5.6).
 - **Measured:** 22 snapshots in normal light: 0.929 of the letters, 200 of 209 words, no absent word reported.
 - **Found, not fixed:** in four photos in dim light the detector takes an inner cell line of the 15×15 sheet for the frame (13 rows or columns), so solving a single photo fails although the live program solved the sheet. Reported as a limit.
 - **Rejected:** leaving the dim photos out of the results.
+
+## Snapshots without bystanders
+
+Tool for this entry: Claude Code (Claude Opus 5.6).
+
+- **Requested:** crop other people out of the snapshots; the team chooses which ones to commit.
+- **Accepted:** seven frames cropped and solved again. Snapshots stay ignored by git until added by hand.
+- **Measured:** after cropping, letters 0.929 as before (2894 instead of 2893 of 3114), words unchanged at 200 of 209.
