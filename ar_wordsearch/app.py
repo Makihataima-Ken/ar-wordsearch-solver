@@ -188,7 +188,20 @@ class Controls:
         self._notice, self._notice_until = _ascii(notice), self._clock() + NOTICE_SECONDS
 
 
+def report_problem(path: Path) -> str | None:
+    """Why a report cannot be written to `path`, or None when it can."""
+    if path.is_dir():
+        return f"--report needs a file name, and {path} is a folder (try {path / 'report.json'})"
+    if not path.parent.is_dir():
+        return f"--report: there is no folder {path.parent}"
+    return None
+
+
 def run(args) -> int:
+    problem = report_problem(Path(args.report)) if args.report else None
+    if problem:                                            # the report is written at exit: say it now, not then
+        _print(f"error: {problem}", error=True)
+        return 2
     paths = [args.words] if isinstance(args.words, (str, Path)) else list(args.words)
     lists = WordLists(discover(paths), interval=RELOAD_INTERVAL)
     if not lists.files:

@@ -24,7 +24,7 @@ Developed and tested with Python 3.14, NumPy 2.5.5 and opencv-python 5.1.0.95 on
 | `--gain N` | fixed camera gain (driver units); raise it together with a short `--exposure` |
 | `--camera-size WxH` | ask the camera for another frame size than 1280x720, e.g. `1920x1080`: more pixels per letter read better when the cells are small (a 15 × 15 sheet, or one held far away). Costs speed; a camera that cannot give the size says so at start |
 | `--debug` | start with the debug view on |
-| `--report PATH` | write a JSON report at exit (median FPS, time per stage, detector ratio, word results) |
+| `--report FILE` | write a JSON report to this file (in an existing folder) at exit (median FPS, time per stage, detector ratio, word results) |
 | `--max-frames N`, `--no-display` | for measurements and tests |
 
 Close the window or press `q` / `Esc` to quit. Other keys: `Space` pause, `s` save the raw frame to `data/snapshots/`, `d` debug view, `r` forget the sheet and search again, `n` next path of each word (with `--free-path`).

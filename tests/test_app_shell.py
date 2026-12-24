@@ -95,6 +95,16 @@ def test_missing_source_returns_2_with_one_line_message(tmp_path, capsys):
     assert "Traceback" not in captured.err + captured.out
 
 
+@pytest.mark.parametrize("target", [".", "no_such_folder/report.json"])
+def test_unusable_report_path_is_refused_before_the_source_is_opened(tmp_path, capsys, monkeypatch, target):
+    """The report is written at exit: a bad path must not cost the whole run."""
+    monkeypatch.setattr("ar_wordsearch.app.VideoSource", lambda *a, **k: pytest.fail("the source was opened"))
+    code = main(["--source", "0", "--words", WORDS, "--no-display", "--report", str(tmp_path / target)])
+    err = capsys.readouterr().err
+    assert code == 2
+    assert err.strip().count("\n") == 0 and "--report" in err
+
+
 def test_save_snapshot_writes_raw_frame(tmp_path):
     frame = np.random.default_rng(0).integers(0, 255, (48, 64, 3), dtype=np.uint8)
     path = save_snapshot(frame, tmp_path / "snaps")
