@@ -1,52 +1,52 @@
 {
   "whole_letter_ncc": {
-    "accuracy": 0.6521825396825397,
+    "accuracy": 0.6654761904761904,
     "cells": 10080,
-    "errors": 3506,
+    "errors": 3372,
     "by_condition": {
-      "tilt0_blur+noise": 0.5589285714285714,
-      "tilt0_clean": 0.9223214285714286,
-      "tilt0_motion+noise": 0.5473214285714286,
-      "tilt25_blur+noise": 0.5375,
+      "tilt0_blur+noise": 0.5580357142857143,
+      "tilt0_clean": 0.9214285714285714,
+      "tilt0_motion+noise": 0.5357142857142857,
+      "tilt25_blur+noise": 0.6044642857142857,
       "tilt25_clean": 0.9196428571428571,
-      "tilt25_motion+noise": 0.5294642857142857,
-      "tilt45_blur+noise": 0.45357142857142857,
+      "tilt25_motion+noise": 0.5535714285714286,
+      "tilt45_blur+noise": 0.48839285714285713,
       "tilt45_clean": 0.9125,
-      "tilt45_motion+noise": 0.48839285714285713
+      "tilt45_motion+noise": 0.4955357142857143
     },
     "by_held_out_font": {
-      "arialbd.ttf": 0.6896825396825397,
-      "tahomabd.ttf": 0.5325396825396825,
+      "arialbd.ttf": 0.6936507936507936,
+      "tahomabd.ttf": 0.45634920634920634,
       "timesbd.ttf": 0.7579365079365079,
-      "segoeuib.ttf": 0.65,
-      "calibrib.ttf": 0.723015873015873,
-      "courbd.ttf": 0.5119047619047619,
-      "majallab.ttf": 0.7150793650793651,
+      "segoeuib.ttf": 0.7031746031746032,
+      "calibrib.ttf": 0.7753968253968254,
+      "courbd.ttf": 0.5531746031746032,
+      "majallab.ttf": 0.7468253968253968,
       "simpbdo.ttf": 0.6373015873015873
     },
     "error_kinds": {
-      "body error": 2941,
-      "dot error (same body)": 565,
-      "lost dots, blur+noise": 156,
-      "lost dots, clean": 84,
-      "lost dots, motion+noise": 139
+      "body error": 2775,
+      "dot error (same body)": 597,
+      "lost dots, blur+noise": 175,
+      "lost dots, clean": 83,
+      "lost dots, motion+noise": 170
     },
     "top_confusions": [
-      "dal->heh: 184",
-      "nun->heh: 164",
-      "jim->heh: 147",
-      "tha->ta: 130",
-      "sin->sad: 124",
-      "zah->heh: 119",
-      "shin->dad: 107",
-      "ha->heh: 107",
-      "lam->ra: 105",
-      "kaf->heh: 92",
-      "zah->tah: 89",
+      "dal->heh: 190",
+      "nun->heh: 149",
+      "sin->sad: 132",
+      "jim->heh: 124",
+      "tha->ta: 117",
+      "shin->dad: 108",
+      "zah->heh: 107",
+      "lam->ra: 100",
+      "ha->heh: 98",
+      "zah->tah: 94",
+      "kaf->heh: 81",
       "shin->ra: 78",
-      "ra->zay: 73",
-      "dhal->zay: 67",
-      "zay->ra: 62"
+      "ra->zay: 70",
+      "qaf->ra: 68",
+      "dhal->zay: 61"
     ]
   },
   "two_step_body_and_dots": {
@@ -100,17 +100,17 @@
     ]
   },
   "english_same_protocol": {
-    "accuracy": 0.9009496676163343,
+    "accuracy": 0.90997150997151,
     "by_condition": {
-      "tilt0_blur+noise": 0.9273504273504274,
-      "tilt0_clean": 0.9871794871794872,
-      "tilt0_motion+noise": 0.8495726495726496,
-      "tilt25_blur+noise": 0.9128205128205128,
-      "tilt25_clean": 0.9829059829059829,
-      "tilt25_motion+noise": 0.8307692307692308,
-      "tilt45_blur+noise": 0.8572649572649572,
-      "tilt45_clean": 0.9769230769230769,
-      "tilt45_motion+noise": 0.7837606837606838
+      "tilt0_blur+noise": 0.9341880341880342,
+      "tilt0_clean": 0.9846153846153847,
+      "tilt0_motion+noise": 0.8743589743589744,
+      "tilt25_blur+noise": 0.9188034188034188,
+      "tilt25_clean": 0.9811965811965812,
+      "tilt25_motion+noise": 0.8658119658119658,
+      "tilt45_blur+noise": 0.8623931623931624,
+      "tilt45_clean": 0.9743589743589743,
+      "tilt45_motion+noise": 0.794017094017094
     }
   }
 }
