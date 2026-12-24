@@ -23,33 +23,33 @@ Templates are built by the same code path: each letter is rendered by our TrueTy
 
 | | Whole-letter NCC | Two-step (body, then dots) | English, same protocol |
 |---|---|---|---|
-| All conditions | 0.702 | 0.711 | 0.905 |
-| Clean, tilt 0° / 25° / 45° | 0.911 / 0.913 / 0.902 | 0.947 / 0.948 / 0.928 | 0.985 / 0.980 / 0.974 |
-| Blur + noise, tilt 0° / 45° | 0.662 / 0.567 | 0.675 / 0.579 | 0.929 / 0.857 |
-| Motion blur + noise, tilt 0° / 45° | 0.595 / 0.526 | 0.587 / 0.495 | 0.863 / 0.790 |
-| Errors inside a body group (wrong dots) | 628 | 468 | — |
-| of these, dots lost in clean images | 100 | 25 | — |
-| Body errors | 2376 | 2446 | — |
+| All conditions | 0.665 | 0.684 | 0.910 |
+| Clean, tilt 0° / 25° / 45° | 0.921 / 0.920 / 0.912 | 0.954 / 0.953 / 0.934 | 0.985 / 0.981 / 0.974 |
+| Blur + noise, tilt 0° / 45° | 0.558 / 0.488 | 0.601 / 0.491 | 0.934 / 0.862 |
+| Motion blur + noise, tilt 0° / 45° | 0.536 / 0.496 | 0.595 / 0.474 | 0.874 / 0.794 |
+| Errors inside a body group (wrong dots) | 597 | 461 | — |
+| of these, dots lost in clean images | 83 | 8 | — |
+| Body errors | 2775 | 2729 | — |
 
-- On clean images the two-step reader removes three quarters of the lost-dot errors and raises accuracy from 0.91 to 0.95.
-- Under blur it does not help: 84 % of all errors are body errors (د read as ه, س as ص, ش as ض, ل as ر). At 27 px cells a blurred Arabic body is a blob of about 10 px, and normalizing every glyph to the same size removes the one thing that still separates them, their size. Arabic at this cell size is 20–30 points worse than English.
-- By held-out font the range is 0.44 (Tahoma Bold, whose letter shapes differ most from the rest) to 0.83.
+- On clean images the two-step reader removes nine tenths of the lost-dot errors and raises accuracy from 0.92 to 0.95.
+- Under blur it helps little: 86 % of all errors are body errors (د read as ه, س as ص, ش as ض, ل as ر). At 27 px cells a blurred Arabic body is a blob of about 10 px, and normalizing every glyph to the same size removes the one thing that still separates them, their size. Arabic at this cell size is 28–37 points worse than English under blur, and 3–4 points worse on clean images.
+- By held-out font the range is 0.51 (Tahoma Bold, whose letter shapes differ most from the rest) to 0.81.
 
 **Cell size at which dots survive** (frontal, clean, 4 fonts that are among the templates, 560 cells per size; `results/arabic_cell_size.csv`):
 
 | Cell size | 60–44 px | 38–28 px | 24 px | 20 px | 17 px | 14 px |
 |---|---|---|---|---|---|---|
-| Dotted cells whose dots are seen as separate marks | 0.97–0.98 | 0.88–0.93 | 0.68 | 0.60 | 0.47 | 0.35 |
-| Dotted letters read right | 1.000 | 0.983 | 0.850 | 0.833 | 0.817 | 0.767 |
-| All letters read right | 1.000 | 0.991 | 0.920 | 0.907 | 0.866 | 0.791 |
-| Errors inside a body group (of 560 cells) | 0 | 5 | 30 | 35 | 45 | 60 |
+| Dotted cells whose dots are seen as separate marks | 0.97–0.98 | 0.88–0.93 | 0.78 | 0.68 | 0.42 | 0.19 |
+| Dotted letters read right | 0.98–1.00 | 0.97–0.98 | 1.000 | 1.000 | 0.983 | 0.883 |
+| All letters read right | 0.99–1.00 | 0.98–0.99 | 0.996 | 0.986 | 0.955 | 0.827 |
+| Errors inside a body group (of 560 cells) | 0–5 | 5–10 | 0 | 0 | 5 | 30 |
 
-Dots survive down to **28 px per cell** (English: 13 px). Below that they fuse with the body or vanish; the fallback templates keep about 80 % of the dotted letters right, and the errors are almost all confusions inside a body group.
+Dots stay visible as separate marks down to about **28 px per cell**. Below that they fuse with the body, and the fallback templates take over: with a sharp image and a known font, letters are still read well down to **17–20 px** (English words: 14 px). At 14 px the errors grow, and a third of them are confusions inside a body group.
 
 ## Limits
 
 - Isolated letter forms only (as printed in a letter grid); no joined script.
-- Needs about twice the cell size of the English reader, and sharp frames: with blur or motion blur at 27 px cells a third of the letters are wrong.
-- A font far from the 8 template fonts reads poorly (0.44 for the worst held-out font).
+- Needs sharp frames: with blur or motion blur at 27 px cells and an unknown font, 40–50 % of the letters are wrong.
+- A font far from the 8 template fonts reads poorly (0.51 for the worst held-out font).
 - The debug view (`d`) cannot print Arabic letters and shows `?` in their place.
-- Measured on synthetic sheets only; not tried with a printed Arabic sheet and a camera.
+- On a printed sheet (12×12, Tahoma Bold) in front of a webcam, 0.912 of the letters are right in single frames and 63 of 66 words are placed (`results/snapshots.json`). The tables above are synthetic.

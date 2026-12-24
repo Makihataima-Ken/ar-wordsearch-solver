@@ -128,7 +128,7 @@ pip install pytest
 python -m pytest -q
 ```
 
-(or `uv sync` and `uv run pytest -q`). About 565 tests, three minutes. Sheets and camera scenes are synthetic with a known homography (`tests/synth.py`), so corner positions, letters and word positions are checked against exact ground truth.
+(or `uv sync` and `uv run pytest -q`). About 615 tests, three minutes. Sheets and camera scenes are synthetic with a known homography (`tests/synth.py`), so corner positions, letters and word positions are checked against exact ground truth.
 
 ## Experiments
 
@@ -139,7 +139,7 @@ Run with `python -m experiments.<name>`; output goes to `results/`.
 | `exp_filters` | `filters.csv` | which denoising filter helps reading (PSNR and letter accuracy) |
 | `exp_threshold` | `threshold.csv` | thresholding under uneven lighting |
 | `exp_confusion` | `confusion.csv`, `confusion_summary.json`, `errors/` | letter accuracy per font and condition, confusion matrix, images of misread cells |
-| `exp_limits` | `limits.csv` | smallest cell size and largest tilt (add `--snapshots data/snapshots` for real captures) |
+| `exp_limits` | `limits.csv`, `limits_snapshots.csv` | smallest cell size and largest tilt (add `--snapshots data/snapshots` for real captures) |
 | `exp_projection` | `projection.csv` | overlay error in pixels: detector, tracker alone, full pipeline |
 | `exp_tracking` | `tracking.json` | time per frame and per stage, share of frames with a full detection |
 | `exp_examples` | `examples.json`, `examples/*_solved.jpg` | result on the two example sheets |

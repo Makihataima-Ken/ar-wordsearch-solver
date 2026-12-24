@@ -222,3 +222,18 @@ Tool for this entry: Claude Code (Claude Opus 5.5).
   - Snapshots: `data/snapshots/*` is in `.gitignore` (its README stays); `tests/test_snapshots.py` is skipped where there are none and its floors are raised (ar_food 0.88 letters, en_space 0.88 letters and 0.6 of the words). The images and their `.json` were removed from the branch commits that added them (`git filter-branch`, also on `exp/pillow-fonts`, which shares them); they stay on disk.
 - **Measured:** single snapshots, letters / words found of 66: en_space 0.856 → 0.915, 23 → 50; ar_food 0.906 → 0.912, 52 → 56. Voting over every subset of the snapshots of a sheet: en_space 20.0 → 5.8 wrong cells; ar_food words missing 29 → 1. All frames together: both sheets find every word on the sheet (only the word left off on purpose is missing). `experiments/exp_snapshots.py` over the twelve: 0.862 → 0.914. Simulated sheets: unchanged except ar_food at 32 px (14 → 12 wrong letters).
 - **Known limits:** in the blurriest frames the thin right arm of a Times Y disappears entirely (read V or X); G/C stays close.
+
+## Letter accuracy under blur; snapshot experiments; results brought up to date
+
+Tool for this entry: Claude Code (Claude Opus 5.6).
+
+- **Requested:** compare the project with the assignment; then fix the two snapshot scripts and recover the letter accuracy that had been lost, without hurting the webcam results.
+- **Found:** the results in `results/` were older than the reader. Re-run, held-out letter accuracy was 0.821, not 0.905. The commit before "read faint dots and hairlines" still gave 0.905. Switching its parts off one at a time showed the lower ink threshold as the cause: it takes the spread of a blurred stroke for ink.
+- **Accepted:**
+  - `reader.read_grid` reads the grid with and without light ink and keeps the read with the larger mean lead of the best letter over the runner-up (`reader.lead`); the same for Arabic. In the read without light ink the strokes keep their shading (no even weighting).
+  - `templates.flatten` is shared by both reads, shape features are measured only for the read that is kept, and pieces are joined only where there are loose ones: a 16×16 grid is read in about 55 ms (limit in the tests: 60 ms).
+  - `exp_limits --snapshots` took the path of a words file for a list of letters and always used the English reader; `exp_snapshots` stopped before saving on a console without Arabic. `exp_projection` runs one process per rotation. The whole-letter baseline of `exp_arabic` reads at both ink levels too, so that the comparison stays fair.
+  - Results and reports updated. Tests first: blurred sheets, the lead, both scripts.
+- **Rejected:** taking the better score per cell (webcam letters 0.904 → 0.867); choosing per grid by mean score instead of lead (0.862); a fixed bonus for light ink (trades one case for the other); joining only large pieces in the read without light ink (better on salt-and-pepper noise, worse under blur).
+- **Measured:** held-out letters 0.821 → 0.910; webcam snapshots unchanged at 0.914; smallest cell with all words right 16 → 14 px.
+- **Known limits:** the five filter scenes at 7 px motion blur reach 0.725 (0.851 before the faint-stroke change): 16×16 Calibri at small cells is still read worse. A read costs about twice as much as before. Not tried with the live camera.
