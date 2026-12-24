@@ -208,7 +208,9 @@ def extract_glyphs(gray: np.ndarray, rows: int, cols: int, noise: float = 0.0, l
         chosen = main | (loose & (np.bincount(label[own], minlength=n) > 0))   # reached by the letter of its own cell
     letters = np.zeros(gray.shape, np.uint8)
     letters.ravel()[ink] = np.where(chosen, 255, 0)[label]
-    soft = soft_mask(flat, paper, letters, radius=round(config.GLYPH_EVEN_RADIUS * max(ch, cw)))
+    # light strokes count as much as dark ones only where light ink was asked for: in a blurred
+    # frame the shading of the strokes is what still tells the letters apart
+    soft = soft_mask(flat, paper, letters, radius=round(config.GLYPH_EVEN_RADIUS * max(ch, cw)) if light else 0)
     boxes: dict[int, list[int]] = {}                       # cell -> union box of its chosen components
     for i in np.nonzero(chosen)[0].tolist():
         x0, y0, x1, y1 = int(x[i]), int(y[i]), int(x[i] + bw[i]), int(y[i] + bh[i])

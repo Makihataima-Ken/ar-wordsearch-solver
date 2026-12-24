@@ -221,15 +221,13 @@
         15,
         15
       ],
-      "correct": 215,
-      "accuracy": 0.9555555555555556,
+      "correct": 193,
+      "accuracy": 0.8577777777777778,
       "words_found": [
         "PLANET",
         "GALAXY",
         "ORBIT",
         "ROCKET",
-        "SATURN",
-        "NEBULA",
         "ASTEROID",
         "TELESCOPE",
         "ECLIPSE",
@@ -283,5 +281,5 @@
       ]
     }
   ],
-  "overall_accuracy": 0.9137308039747064
+  "overall_accuracy": 0.9037940379403794
 }

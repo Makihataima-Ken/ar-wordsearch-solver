@@ -1,7 +1,7 @@
 {
  "bent sheet 10x10, 8 words": {
-  "free_path_ms": 0.134,
-  "straight_search_ms": 0.226,
+  "free_path_ms": 0.225,
+  "straight_search_ms": 0.259,
   "words_found": 7,
   "paths_per_word": {
    "CAMERA": 2,
@@ -15,8 +15,8 @@
   }
  },
  "random 16x16, 10 words": {
-  "free_path_ms": 0.162,
-  "straight_search_ms": 1.208,
+  "free_path_ms": 0.268,
+  "straight_search_ms": 0.9,
   "words_found": 0,
   "paths_per_word": {
    "CAMERA": 0,
@@ -32,8 +32,8 @@
   }
  },
  "16x16 with the 7 bent words planted, 10 words": {
-  "free_path_ms": 0.272,
-  "straight_search_ms": 0.947,
+  "free_path_ms": 0.246,
+  "straight_search_ms": 0.727,
   "words_found": 7,
   "paths_per_word": {
    "CAMERA": 2,
@@ -49,8 +49,8 @@
   }
  },
  "worst case: 16x16 of one letter, word AAAAAAAA": {
-  "free_path_ms": 0.161,
-  "straight_search_ms": 3.102,
+  "free_path_ms": 0.13,
+  "straight_search_ms": 2.813,
   "words_found": 1,
   "paths_per_word": {
    "AAAAAAAA": 50
