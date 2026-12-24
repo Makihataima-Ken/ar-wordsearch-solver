@@ -236,4 +236,5 @@ Tool for this entry: Claude Code (Claude Opus 5.6).
   - Results and reports updated. Tests first: blurred sheets, the lead, both scripts.
 - **Rejected:** taking the better score per cell (webcam letters 0.904 → 0.867); choosing per grid by mean score instead of lead (0.862); a fixed bonus for light ink (trades one case for the other); joining only large pieces in the read without light ink (better on salt-and-pepper noise, worse under blur).
 - **Measured:** held-out letters 0.821 → 0.910; webcam snapshots unchanged at 0.914; smallest cell with all words right 16 → 14 px.
-- **Known limits:** the five filter scenes at 7 px motion blur reach 0.725 (0.851 before the faint-stroke change): 16×16 Calibri at small cells is still read worse. A read costs about twice as much as before. Not tried with the live camera.
+- **Known limits:** the five filter scenes at 7 px motion blur reach 0.725 (0.851 before the faint-stroke change): 16×16 Calibri at small cells is still read worse. A read costs about twice as much as before.
+- **Afterwards:** the team ran it live on en_space (`results/live_en_space.json`): 31 FPS, full detection in 9.4 % of the frames, all 11 words. `--report` with a folder or a missing folder crashed at exit and lost the run; it is now refused at start (tests first).

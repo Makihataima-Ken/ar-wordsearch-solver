@@ -147,7 +147,18 @@ Median per stage: tracking 3–6 ms, frame averaging 2 ms, occlusion mask and ov
 
 The grid was found at the right size in all twelve, and the word that is not on the sheet was never reported. Overall letter accuracy is 0.914 (worst frame 0.812). The live program does better than a single frame, because it votes over several.
 
-**Still to be measured.** The snapshots show nearly upright sheets in one room; captures with strong rotation, tilt, other distances and other light are missing, and so are the live cell-size and tilt limits, the detector share on a still live scene and the demonstration video.
+**Live run** (`results/live_en_space.json`): the English sheet in front of the webcam at 1280×720, 1358 frames.
+
+| Measure | Result | Required |
+|---|---|---|
+| Median speed, with capture and display | 31 FPS | 15 FPS |
+| Frames with a full detection, searching at the start included | 9.4 % | 20 % at most |
+| Words on the sheet | 11 of 11 (10 found, GALAXY uncertain) | |
+| Word that is not on the sheet | reported missing | |
+
+Processing takes 17 ms in the median frame. A read takes 69 ms here, longer than on synthetic sheets, but while tracking it runs only once every 30 frames.
+
+**Still to be measured.** The snapshots show nearly upright sheets in one room; captures with strong rotation, tilt, other distances and other light are missing, and so are the live cell-size and tilt limits and the demonstration video.
 
 ## 9. Member contributions
 
