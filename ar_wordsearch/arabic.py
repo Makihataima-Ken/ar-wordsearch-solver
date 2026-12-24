@@ -114,7 +114,8 @@ def _dot_shapes(labels, cores, core_stats, stat, i, min_core: int = 1) -> list[t
     return shapes
 
 
-def extract_arabic(gray: np.ndarray, rows: int, cols: int, whole: bool = False, noise: float = 0.0) -> list:
+def extract_arabic(gray: np.ndarray, rows: int, cols: int, whole: bool = False, noise: float = 0.0,
+                   light: bool = True) -> list:
     """Body and dots of every cell of a top-down grid image, in one pass.
 
     The largest connected component of a cell is the letter's body; every other component
@@ -126,11 +127,11 @@ def extract_arabic(gray: np.ndarray, rows: int, cols: int, whole: bool = False, 
     only, of the cell plus a margin of `ceil(ARABIC_OVERHANG * cell)` px on every side; body box
     (x, y, w, h) in that mask; (dot ink above / body area, dot ink below / body area); (dots above,
     dots below)). With `whole` the mask and the box cover body and dots together (for comparison
-    experiments). `noise`: sensor noise left in `gray` (see templates.segment)."""
+    experiments). `noise`: sensor noise left in `gray`, `light`: keep light ink (see templates.segment)."""
     h, w = gray.shape
     ch, cw = h // rows, w // cols
     out: list = [None] * (rows * cols)
-    parts = segment(gray, rows, cols, noise)
+    parts = segment(gray, rows, cols, noise, light)
     if parts is None:
         return out
     flat, paper, binary, core = parts
@@ -231,7 +232,7 @@ def read_cell_arabic(cell_gray: np.ndarray, templates: ArabicTemplateSet) -> Cel
 
 
 def read_grid_arabic(warp_gray: np.ndarray, layout: GridLayout, templates: ArabicTemplateSet,
-                     noise: float = 0.0) -> list[list[CellRead]]:
-    """Read every cell of a warped grid of Arabic letters."""
-    reads = _read(extract_arabic(warp_gray, layout.rows, layout.cols, noise=noise), templates)
+                     noise: float = 0.0, light: bool = True) -> list[list[CellRead]]:
+    """Read every cell of a warped grid of Arabic letters (`light`: see templates.segment)."""
+    reads = _read(extract_arabic(warp_gray, layout.rows, layout.cols, noise=noise, light=light), templates)
     return [reads[r * layout.cols:(r + 1) * layout.cols] for r in range(layout.rows)]

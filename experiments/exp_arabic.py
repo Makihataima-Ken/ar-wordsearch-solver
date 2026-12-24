@@ -65,8 +65,11 @@ def confusion_run(two_step: bool):
                 if two_step:
                     reads = reader.read_grid(warp, layout, templates)
                 else:                                   # whole letters, dots included in the glyph
-                    found = [f and f[:2] for f in extract_arabic(warp, ROWS, COLS, whole=True)]
-                    flat = reader._read_glyphs(found, templates, use_features=False)
+                    tries = []                          # at both ink levels, as reader.read_grid does
+                    for light in (True, False):
+                        found = [f and f[:2] for f in extract_arabic(warp, ROWS, COLS, whole=True, light=light)]
+                        tries.append(reader._read_glyphs(found, templates, use_features=False))
+                    flat = max(tries, key=reader.lead)
                     reads = [flat[r * COLS:(r + 1) * COLS] for r in range(ROWS)]
                 for r in range(ROWS):
                     for c in range(COLS):

@@ -1,6 +1,7 @@
 """Shared helpers for the experiment scripts."""
 
 import csv
+import json
 import sys
 import time
 from pathlib import Path
@@ -27,6 +28,24 @@ def make_scenes(n: int = 5):
         frame, frame_corners, _ = place_in_scene(sheet, corners, rot_deg=-20 + 12 * i,
                                                  tilt_deg=8 * i, scale=1.0, seed=i)
         yield frame, rows, frame_corners
+
+
+def snapshot_truth(image_path: Path, default_words=None) -> tuple[list[str], list[str]] | None:
+    """(true rows, words) from the .json next to a snapshot, None when there is no such file.
+    "words" there is the path of a words file (from the project folder) or a list of words."""
+    truth_path = image_path.with_suffix(".json")
+    if not truth_path.exists():
+        print("skip (no ground truth):", image_path.name)
+        return None
+    from ar_wordsearch.arabic import normalize_word
+    from ar_wordsearch.search import load_words
+    spec = json.loads(truth_path.read_text(encoding="utf-8"))
+    words = spec.get("words", default_words)
+    if isinstance(words, list):
+        words = [normalize_word(w.upper()) for w in words]
+    else:
+        words = load_words(ROOT / words)
+    return [row.upper() for row in spec["rows"]], words
 
 
 def median_ms(fn, repeats: int = 20) -> float:

@@ -60,7 +60,21 @@ def _depth(flat: np.ndarray, paper: float) -> np.ndarray:
     return cv2.subtract(np.full_like(flat, int(round(paper))), flat)
 
 
-def segment(gray: np.ndarray, rows: int, cols: int, noise: float = 0.0
+def flatten(gray: np.ndarray, rows: int, cols: int) -> tuple | None:
+    """The part of segment() that does not depend on the ink level: (gray image without uneven
+    lighting, paper level, contrast between paper and ink, depth of every pixel below the paper,
+    paper level in `gray` itself), or None when there is no ink. Compute it once to segment twice."""
+    flat = pp.normalize_background(gray, int(max(gray.shape[0] // rows, gray.shape[1] // cols) * 0.8) | 1)
+    _, otsu = cv2.threshold(flat, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    background = cv2.bitwise_not(otsu)
+    paper = cv2.mean(flat, mask=background)[0]
+    contrast = paper - cv2.mean(flat, mask=otsu)[0]
+    if contrast < config.GLYPH_MIN_CONTRAST:
+        return None
+    return flat, paper, contrast, _depth(flat, paper), cv2.mean(gray, mask=background)[0]
+
+
+def segment(gray: np.ndarray, rows: int, cols: int, noise: float = 0.0, light: bool = True, flattened=None
             ) -> tuple[np.ndarray, float, np.ndarray, np.ndarray] | None:
     """Ink of a top-down grid image: flatten the lighting, then cut every stroke at half its own darkness.
     Returns (flattened gray, paper level, binary ink image, binary core image) or None when there is no ink.
@@ -75,26 +89,26 @@ def segment(gray: np.ndarray, rows: int, cols: int, noise: float = 0.0
     measures it over time). Both light levels stay 3 and 4 deviations above it, so in a dim, noisy
     frame they rise up to GLYPH_INK_LEVEL, the single threshold of before. Light ink is thin: in a
     light mark on the paper (a highlighter band over a solved word, a shadow) only the dark core is
-    ink, see _drop_light_marks. The core image holds only the ink at the full GLYPH_INK_LEVEL."""
+    ink, see _drop_light_marks. The core image holds only the ink at the full GLYPH_INK_LEVEL.
+    Without `light` that is all the ink there is: right for a blurred frame, where light ink is the
+    spread of the strokes (see reader.read_grid). `flattened`: the result of flatten(), when known."""
     h, w = gray.shape
     ch, cw = h // rows, w // cols
-    flat = pp.normalize_background(gray, int(max(ch, cw) * 0.8) | 1)
-    _, otsu = cv2.threshold(flat, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    paper = cv2.mean(flat, mask=cv2.bitwise_not(otsu))[0]
-    ink = cv2.mean(flat, mask=otsu)[0]
-    contrast = paper - ink
-    if contrast < config.GLYPH_MIN_CONTRAST:
+    flattened = flattened or flatten(gray, rows, cols)
+    if flattened is None:
         return None
-    if noise:                                       # gray levels of `gray` -> fraction of the flattened contrast
-        noise *= paper / max(cv2.mean(gray, mask=cv2.bitwise_not(otsu))[0], 1.0) / contrast
+    flat, paper, contrast, depth, paper_in_gray = flattened
     full = int(config.GLYPH_INK_LEVEL * contrast)
+    core = cv2.compare(depth, full, cv2.CMP_GE)
+    if not light:
+        return flat, paper, core, core
+    if noise:                                       # gray levels of `gray` -> fraction of the flattened contrast
+        noise *= paper / max(paper_in_gray, 1.0) / contrast
     faint = int(min(config.GLYPH_INK_LEVEL, max(config.GLYPH_FAINT_LEVEL, 3 * noise)) * contrast)
     seed = int(min(config.GLYPH_INK_LEVEL, max(config.GLYPH_SEED_LEVEL, 4 * noise)) * contrast)
-    depth = _depth(flat, paper)
     near = _disk(max(1, round(config.GLYPH_PEAK_RADIUS * max(ch, cw))))
     level = np.clip(cv2.dilate(depth, near) >> 1, faint, full).astype(np.uint8)
     binary = cv2.compare(depth, level, cv2.CMP_GE)
-    core = cv2.compare(depth, full, cv2.CMP_GE)
     binary = _drop_light_marks(binary, core, cv2.compare(depth, faint, cv2.CMP_GE), near,
                                _disk(max(1, round(config.GLYPH_FAINT_WIDTH * max(ch, cw)))))
     n, labels = cv2.connectedComponents(binary, connectivity=8)
@@ -149,7 +163,7 @@ def _disk(radius: int) -> np.ndarray:
     return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
 
 
-def extract_glyphs(gray: np.ndarray, rows: int, cols: int, noise: float = 0.0
+def extract_glyphs(gray: np.ndarray, rows: int, cols: int, noise: float = 0.0, light: bool = True, flattened=None
                    ) -> list[tuple[np.ndarray, tuple[int, int, int, int]] | None]:
     """Separate the letter from the background in every cell of a top-down grid image.
 
@@ -160,11 +174,12 @@ def extract_glyphs(gray: np.ndarray, rows: int, cols: int, noise: float = 0.0
     small ones too: a stroke broken by blur, or the bar of a serif T cut off by the light seam a
     sharpening webcam draws next to the dark stem. Ink farther away (a piece of a cell line inside
     the cell, a speck) is left out. Returns, per cell in row-major order, None for an empty cell or
-    (gray-level ink mask of the cell, 255 = full ink; bounding box (x, y, w, h) inside the cell)."""
+    (gray-level ink mask of the cell, 255 = full ink; bounding box (x, y, w, h) inside the cell).
+    `noise`, `light`, `flattened`: see segment."""
     h, w = gray.shape
     ch, cw = h // rows, w // cols
     empty = [None] * (rows * cols)
-    parts = segment(gray, rows, cols, noise)
+    parts = segment(gray, rows, cols, noise, light, flattened)
     if parts is None:
         return empty
     flat, paper, binary, _ = parts
@@ -181,14 +196,21 @@ def extract_glyphs(gray: np.ndarray, rows: int, cols: int, noise: float = 0.0
     main = sizeable & (area == largest[cell_of])
     if not main.any():
         return empty
-    gap = _disk(max(1, round(config.GLYPH_JOIN_GAP * max(ch, cw))))
-    owner = np.where(main, cell_of + 1, 0).astype(np.uint16)       # cell number + 1 on each letter, 0 elsewhere
-    reach = cv2.dilate(owner[labels], gap)
-    own = reach == (cell_of + 1).astype(np.uint16)[labels]
-    near = np.bincount(labels[own], minlength=n) > 0                 # reached by the letter of its own cell
-    chosen = main | (inside & near & (area >= config.GLYPH_JOIN_MIN_AREA * ch * cw))
-    letters = np.where(chosen, 255, 0).astype(np.uint8)[labels]
-    soft = soft_mask(flat, paper, letters, radius=round(config.GLYPH_EVEN_RADIUS * max(ch, cw)))
+    ink = np.flatnonzero(binary)                            # only ink pixels carry labels: look up those, not the whole image
+    label = labels.ravel()[ink]
+    chosen = main
+    loose = inside & ~main & (area >= config.GLYPH_JOIN_MIN_AREA * ch * cw)
+    if loose.any():
+        gap = _disk(max(1, round(config.GLYPH_JOIN_GAP * max(ch, cw))))
+        owner = np.zeros(gray.shape, np.uint16)             # cell number + 1 on each letter, 0 elsewhere
+        owner.ravel()[ink] = np.where(main, cell_of + 1, 0)[label]
+        own = cv2.dilate(owner, gap).ravel()[ink] == (cell_of + 1)[label]
+        chosen = main | (loose & (np.bincount(label[own], minlength=n) > 0))   # reached by the letter of its own cell
+    letters = np.zeros(gray.shape, np.uint8)
+    letters.ravel()[ink] = np.where(chosen, 255, 0)[label]
+    # light strokes count as much as dark ones only where light ink was asked for: in a blurred
+    # frame the shading of the strokes is what still tells the letters apart
+    soft = soft_mask(flat, paper, letters, radius=round(config.GLYPH_EVEN_RADIUS * max(ch, cw)) if light else 0)
     boxes: dict[int, list[int]] = {}                       # cell -> union box of its chosen components
     for i in np.nonzero(chosen)[0].tolist():
         x0, y0, x1, y1 = int(x[i]), int(y[i]), int(x[i] + bw[i]), int(y[i] + bh[i])

@@ -24,7 +24,7 @@ Developed and tested with Python 3.14, NumPy 2.5.5 and opencv-python 5.1.0.95 on
 | `--gain N` | fixed camera gain (driver units); raise it together with a short `--exposure` |
 | `--camera-size WxH` | ask the camera for another frame size than 1280x720, e.g. `1920x1080`: more pixels per letter read better when the cells are small (a 15 × 15 sheet, or one held far away). Costs speed; a camera that cannot give the size says so at start |
 | `--debug` | start with the debug view on |
-| `--report PATH` | write a JSON report at exit (median FPS, time per stage, detector ratio, word results) |
+| `--report FILE` | write a JSON report to this file (in an existing folder) at exit (median FPS, time per stage, detector ratio, word results) |
 | `--max-frames N`, `--no-display` | for measurements and tests |
 
 Close the window or press `q` / `Esc` to quit. Other keys: `Space` pause, `s` save the raw frame to `data/snapshots/`, `d` debug view, `r` forget the sheet and search again, `n` next path of each word (with `--free-path`).
@@ -128,7 +128,7 @@ pip install pytest
 python -m pytest -q
 ```
 
-(or `uv sync` and `uv run pytest -q`). About 565 tests, three minutes. Sheets and camera scenes are synthetic with a known homography (`tests/synth.py`), so corner positions, letters and word positions are checked against exact ground truth.
+(or `uv sync` and `uv run pytest -q`). About 615 tests, three minutes. Sheets and camera scenes are synthetic with a known homography (`tests/synth.py`), so corner positions, letters and word positions are checked against exact ground truth.
 
 ## Experiments
 
@@ -139,7 +139,7 @@ Run with `python -m experiments.<name>`; output goes to `results/`.
 | `exp_filters` | `filters.csv` | which denoising filter helps reading (PSNR and letter accuracy) |
 | `exp_threshold` | `threshold.csv` | thresholding under uneven lighting |
 | `exp_confusion` | `confusion.csv`, `confusion_summary.json`, `errors/` | letter accuracy per font and condition, confusion matrix, images of misread cells |
-| `exp_limits` | `limits.csv` | smallest cell size and largest tilt (add `--snapshots data/snapshots` for real captures) |
+| `exp_limits` | `limits.csv`, `limits_snapshots.csv` | smallest cell size and largest tilt (add `--snapshots data/snapshots` for real captures) |
 | `exp_projection` | `projection.csv` | overlay error in pixels: detector, tracker alone, full pipeline |
 | `exp_tracking` | `tracking.json` | time per frame and per stage, share of frames with a full detection |
 | `exp_examples` | `examples.json`, `examples/*_solved.jpg` | result on the two example sheets |

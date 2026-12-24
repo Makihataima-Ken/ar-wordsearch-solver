@@ -1,0 +1,38 @@
+{
+  "frames": 1358,
+  "median_fps": 31.451881809709217,
+  "full_detection_ratio": 0.09425625920471281,
+  "final_state": "TRACK",
+  "words": {
+    "PLANET": "found",
+    "GALAXY": "uncertain",
+    "COMET": "found",
+    "ORBIT": "found",
+    "ROCKET": "found",
+    "SATURN": "found",
+    "NEBULA": "found",
+    "ASTEROID": "found",
+    "TELESCOPE": "found",
+    "ECLIPSE": "found",
+    "METEOR": "found",
+    "UNICORN": "missing"
+  },
+  "paths_per_word": null,
+  "words_file": "data\\examples_more\\en_space\\words.txt",
+  "lang": "en",
+  "free_path": false,
+  "stage_ms": {
+    "capture": 11.870849994011223,
+    "process": 17.32354995328933,
+    "draw": 0.49769994802773
+  },
+  "pipeline_stage_ms": {
+    "average": 2.2336500114761293,
+    "detect": 3.792350005824119,
+    "status": 0.6396499811671674,
+    "track": 5.31889998819679,
+    "read": 69.2140000173822,
+    "solve": 1.563000027090311,
+    "overlay": 7.928199949674308
+  }
+}
