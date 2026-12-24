@@ -102,7 +102,9 @@ def _inset_frame(gray: np.ndarray, quad: np.ndarray) -> np.ndarray:
     dst = np.float32([[0, 0], [size, 0], [size, size], [0, size]])
     H = cv2.getPerspectiveTransform(quad, dst)
     warp = cv2.warpPerspective(gray, H, (size, size), borderMode=cv2.BORDER_REPLICATE)
-    ink = pp.binarize(warp, "otsu") > 0
+    # even out the light first: with a lamp from one side, one threshold for the whole sheet takes
+    # the darker strip of paper for the frame and cuts rows or columns off the grid
+    ink = pp.binarize(pp.normalize_background(warp, (size // 12) | 1), "otsu") > 0
     cols, rows = ink.mean(axis=0), ink.mean(axis=1)
 
     def thickness(profile):

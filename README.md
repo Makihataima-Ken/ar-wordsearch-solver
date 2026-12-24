@@ -128,7 +128,7 @@ pip install pytest
 python -m pytest -q
 ```
 
-(or `uv sync` and `uv run pytest -q`). About 615 tests, three minutes. Sheets and camera scenes are synthetic with a known homography (`tests/synth.py`), so corner positions, letters and word positions are checked against exact ground truth.
+(or `uv sync` and `uv run pytest -q`). About 625 tests, three minutes. Sheets and camera scenes are synthetic with a known homography (`tests/synth.py`), so corner positions, letters and word positions are checked against exact ground truth.
 
 ## Experiments
 
