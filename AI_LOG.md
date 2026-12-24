@@ -264,3 +264,12 @@ Tool for this entry: Claude Code (Claude Opus 5.6).
 - **Requested:** crop other people out of the snapshots; the team chooses which ones to commit.
 - **Accepted:** seven frames cropped and solved again. Snapshots stay ignored by git until added by hand.
 - **Measured:** after cropping, letters 0.929 as before (2894 instead of 2893 of 3114), words unchanged at 200 of 209.
+
+## Grid detection with light from one side
+
+Tool for this entry: Claude Code (Claude Opus 5.6).
+
+- **Requested:** fix the detection in dim light.
+- **Found:** the frame itself was detected correctly. `_inset_frame`, which moves the corners past the frame line, used one threshold for the whole sheet; with light from one side the darker strip of paper counted as frame and two rows or columns were cut off. The earlier explanation (an inner cell line taken for the frame) was wrong.
+- **Accepted:** `_inset_frame` evens out the light before the threshold, as the scoring already did. Test first (a sheet lit from four sides).
+- **Measured:** grid size right in 26 of 26 snapshots (22 before); letters in the four dark ones 0 → 0.909; synthetic gradient 0.9: 0.40 → 1.000; time per detection unchanged. In normal light one word fewer is placed (199 instead of 200 of 209) and the letters stay at 0.929.

@@ -2,10 +2,10 @@
   "static_10x10": {
     "frames": 240,
     "grid": "10x10",
-    "median_ms": 13.62104999134317,
-    "p95_ms": 35.45021999161686,
-    "max_ms": 137.83010002225637,
-    "median_fps": 73.41577930009419,
+    "median_ms": 15.846499998588115,
+    "p95_ms": 42.840129946125664,
+    "max_ms": 274.0484999958426,
+    "median_fps": 63.10541760572351,
     "full_detections": 9,
     "full_detection_ratio": 0.0375,
     "solves": 1,
@@ -15,13 +15,13 @@
       "TRACK": 229
     },
     "stage_median_ms": {
-      "average": 1.94,
-      "detect": 18.5,
-      "status": 0.41,
-      "track": 6.06,
-      "read": 27.0,
-      "solve": 0.71,
-      "overlay": 2.96
+      "average": 2.89,
+      "detect": 22.55,
+      "status": 0.43,
+      "track": 6.87,
+      "read": 31.14,
+      "solve": 0.54,
+      "overlay": 3.39
     },
     "words": {
       "CAMERA": "found",
@@ -38,10 +38,10 @@
   "moving_10x10": {
     "frames": 240,
     "grid": "10x10",
-    "median_ms": 13.159500027541071,
-    "p95_ms": 45.25430999347007,
-    "max_ms": 136.39899995177984,
-    "median_fps": 75.99072897200759,
+    "median_ms": 13.580250029917806,
+    "p95_ms": 44.55305493902412,
+    "max_ms": 163.22589991614223,
+    "median_fps": 73.63634673860658,
     "full_detections": 15,
     "full_detection_ratio": 0.0625,
     "solves": 1,
@@ -51,13 +51,13 @@
       "TRACK": 229
     },
     "stage_median_ms": {
-      "average": 1.94,
-      "detect": 22.13,
+      "average": 2.1,
+      "detect": 27.08,
       "status": 0.42,
-      "track": 5.26,
-      "read": 28.4,
-      "solve": 0.55,
-      "overlay": 3.34
+      "track": 5.36,
+      "read": 30.02,
+      "solve": 0.86,
+      "overlay": 3.8
     },
     "words": {
       "CAMERA": "found",
@@ -74,10 +74,10 @@
   "moving_12x12": {
     "frames": 240,
     "grid": "12x12",
-    "median_ms": 10.8370499801822,
-    "p95_ms": 41.36615996249018,
-    "max_ms": 169.03170000296086,
-    "median_fps": 92.27603469843804,
+    "median_ms": 11.619800003245473,
+    "p95_ms": 48.29008003580383,
+    "max_ms": 198.61910003237426,
+    "median_fps": 86.06000100868299,
     "full_detections": 15,
     "full_detection_ratio": 0.0625,
     "solves": 1,
@@ -87,13 +87,13 @@
       "TRACK": 229
     },
     "stage_median_ms": {
-      "average": 1.89,
-      "detect": 23.21,
-      "status": 0.41,
-      "track": 3.07,
-      "read": 35.21,
-      "solve": 0.65,
-      "overlay": 3.15
+      "average": 1.92,
+      "detect": 26.45,
+      "status": 0.45,
+      "track": 3.15,
+      "read": 40.76,
+      "solve": 0.64,
+      "overlay": 3.89
     },
     "words": {
       "CAMERA": "found",
