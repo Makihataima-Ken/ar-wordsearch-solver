@@ -4,10 +4,8 @@
       "image": "snap_20261223_123934.png",
       "grid_found": true,
       "letters": 144,
-      "size": [
-        12,
-        12
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 117,
       "accuracy": 0.8125,
       "words_found": [
@@ -22,16 +20,18 @@
         "رمان",
         "جبن",
         "عسل"
+      ],
+      "size": [
+        12,
+        12
       ]
     },
     {
       "image": "snap_20261223_123938.png",
       "grid_found": true,
       "letters": 144,
-      "size": [
-        12,
-        12
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 122,
       "accuracy": 0.8472222222222222,
       "words_found": [
@@ -45,16 +45,18 @@
         "رمان",
         "جبن",
         "عسل"
+      ],
+      "size": [
+        12,
+        12
       ]
     },
     {
       "image": "snap_20261223_123942.png",
       "grid_found": true,
       "letters": 144,
-      "size": [
-        12,
-        12
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 138,
       "accuracy": 0.9583333333333334,
       "words_found": [
@@ -69,16 +71,18 @@
         "رمان",
         "جبن",
         "عسل"
+      ],
+      "size": [
+        12,
+        12
       ]
     },
     {
       "image": "snap_20261223_123946.png",
       "grid_found": true,
       "letters": 144,
-      "size": [
-        12,
-        12
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 136,
       "accuracy": 0.9444444444444444,
       "words_found": [
@@ -92,16 +96,18 @@
         "ليمون",
         "رمان",
         "عسل"
+      ],
+      "size": [
+        12,
+        12
       ]
     },
     {
       "image": "snap_20261223_123949.png",
       "grid_found": true,
       "letters": 144,
-      "size": [
-        12,
-        12
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 137,
       "accuracy": 0.9513888888888888,
       "words_found": [
@@ -116,16 +122,18 @@
         "رمان",
         "جبن",
         "عسل"
+      ],
+      "size": [
+        12,
+        12
       ]
     },
     {
       "image": "snap_20261223_124032.png",
       "grid_found": true,
       "letters": 225,
-      "size": [
-        15,
-        15
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 187,
       "accuracy": 0.8311111111111111,
       "words_found": [
@@ -140,16 +148,18 @@
         "TELESCOPE",
         "ECLIPSE",
         "METEOR"
+      ],
+      "size": [
+        15,
+        15
       ]
     },
     {
       "image": "snap_20261223_124037.png",
       "grid_found": true,
       "letters": 225,
-      "size": [
-        15,
-        15
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 206,
       "accuracy": 0.9155555555555556,
       "words_found": [
@@ -164,16 +174,18 @@
         "TELESCOPE",
         "ECLIPSE",
         "METEOR"
+      ],
+      "size": [
+        15,
+        15
       ]
     },
     {
       "image": "snap_20261223_124041.png",
       "grid_found": true,
       "letters": 225,
-      "size": [
-        15,
-        15
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 211,
       "accuracy": 0.9377777777777778,
       "words_found": [
@@ -188,16 +200,18 @@
         "TELESCOPE",
         "ECLIPSE",
         "METEOR"
+      ],
+      "size": [
+        15,
+        15
       ]
     },
     {
       "image": "snap_20261223_124045.png",
       "grid_found": true,
       "letters": 225,
-      "size": [
-        15,
-        15
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 207,
       "accuracy": 0.92,
       "words_found": [
@@ -211,16 +225,18 @@
         "TELESCOPE",
         "ECLIPSE",
         "METEOR"
+      ],
+      "size": [
+        15,
+        15
       ]
     },
     {
       "image": "snap_20261223_151057.png",
       "grid_found": true,
       "letters": 225,
-      "size": [
-        15,
-        15
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 215,
       "accuracy": 0.9555555555555556,
       "words_found": [
@@ -234,16 +250,18 @@
         "TELESCOPE",
         "ECLIPSE",
         "METEOR"
+      ],
+      "size": [
+        15,
+        15
       ]
     },
     {
       "image": "snap_20261223_151104.png",
       "grid_found": true,
       "letters": 225,
-      "size": [
-        15,
-        15
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 209,
       "accuracy": 0.9288888888888889,
       "words_found": [
@@ -257,16 +275,18 @@
         "TELESCOPE",
         "ECLIPSE",
         "METEOR"
+      ],
+      "size": [
+        15,
+        15
       ]
     },
     {
       "image": "snap_20261223_151231.png",
       "grid_found": true,
       "letters": 144,
-      "size": [
-        12,
-        12
-      ],
+      "free_path": false,
+      "condition": "normal",
       "correct": 138,
       "accuracy": 0.9583333333333334,
       "words_found": [
@@ -280,8 +300,327 @@
         "رمان",
         "جبن",
         "عسل"
+      ],
+      "size": [
+        12,
+        12
+      ]
+    },
+    {
+      "image": "snap_20261224_150815.png",
+      "grid_found": true,
+      "letters": 144,
+      "free_path": true,
+      "condition": "normal",
+      "correct": 143,
+      "accuracy": 0.9930555555555556,
+      "words_found": [
+        "FRANCE",
+        "BRAZIL",
+        "JAPAN",
+        "EGYPT",
+        "CANADA",
+        "MEXICO",
+        "NORWAY",
+        "KENYA",
+        "PORTUGAL",
+        "THAILAND"
+      ],
+      "size": [
+        12,
+        12
+      ]
+    },
+    {
+      "image": "snap_20261224_150922.png",
+      "grid_found": true,
+      "letters": 100,
+      "free_path": true,
+      "condition": "normal",
+      "correct": 100,
+      "accuracy": 1.0,
+      "words_found": [
+        "SOCCER",
+        "TENNIS",
+        "HOCKEY",
+        "BOXING",
+        "RUGBY",
+        "GOLF",
+        "SKIING",
+        "CRICKET"
+      ],
+      "size": [
+        10,
+        10
+      ]
+    },
+    {
+      "image": "snap_20261224_151108.png",
+      "grid_found": true,
+      "letters": 64,
+      "free_path": false,
+      "condition": "normal",
+      "correct": 64,
+      "accuracy": 1.0,
+      "words_found": [
+        "BREAD",
+        "APPLE",
+        "MANGO",
+        "PIZZA",
+        "HONEY",
+        "RICE"
+      ],
+      "size": [
+        8,
+        8
+      ]
+    },
+    {
+      "image": "snap_20261224_151116.png",
+      "grid_found": true,
+      "letters": 64,
+      "free_path": false,
+      "condition": "normal",
+      "correct": 63,
+      "accuracy": 0.984375,
+      "words_found": [
+        "BREAD",
+        "APPLE",
+        "MANGO",
+        "PIZZA",
+        "HONEY",
+        "RICE"
+      ],
+      "size": [
+        8,
+        8
+      ]
+    },
+    {
+      "image": "snap_20261224_151226.png",
+      "grid_found": true,
+      "letters": 64,
+      "free_path": true,
+      "condition": "normal",
+      "correct": 64,
+      "accuracy": 1.0,
+      "words_found": [
+        "PIANO",
+        "GUITAR",
+        "VIOLIN",
+        "DRUMS",
+        "FLUTE",
+        "HARP"
+      ],
+      "size": [
+        8,
+        8
+      ]
+    },
+    {
+      "image": "snap_20261224_151331.png",
+      "grid_found": true,
+      "letters": 64,
+      "free_path": false,
+      "condition": "normal",
+      "correct": 64,
+      "accuracy": 1.0,
+      "words_found": [
+        "قمر",
+        "شجره",
+        "نهر",
+        "جبل",
+        "مطر",
+        "ورد",
+        "غيم",
+        "رمل"
+      ],
+      "size": [
+        8,
+        8
+      ]
+    },
+    {
+      "image": "snap_20261224_151453.png",
+      "grid_found": true,
+      "letters": 100,
+      "free_path": false,
+      "condition": "normal",
+      "correct": 83,
+      "accuracy": 0.83,
+      "words_found": [
+        "نمر",
+        "حصان",
+        "جمل",
+        "ذيب",
+        "غزال",
+        "صقر",
+        "بطه"
+      ],
+      "size": [
+        10,
+        10
+      ]
+    },
+    {
+      "image": "snap_20261224_152121.png",
+      "grid_found": true,
+      "letters": 100,
+      "free_path": false,
+      "condition": "normal",
+      "correct": 89,
+      "accuracy": 0.89,
+      "words_found": [
+        "كتاب",
+        "قلم",
+        "مدرسه",
+        "شمس",
+        "بحر",
+        "نجم",
+        "ثلج",
+        "ظرف"
+      ],
+      "size": [
+        10,
+        10
+      ]
+    },
+    {
+      "image": "snap_20261224_152234.png",
+      "grid_found": true,
+      "letters": 100,
+      "free_path": true,
+      "condition": "normal",
+      "correct": 100,
+      "accuracy": 1.0,
+      "words_found": [
+        "CAMERA",
+        "PIXEL",
+        "KERNEL",
+        "FILTER",
+        "VISION",
+        "EDGE",
+        "MATRIX"
+      ],
+      "size": [
+        10,
+        10
+      ]
+    },
+    {
+      "image": "snap_20261224_152317.png",
+      "grid_found": true,
+      "letters": 100,
+      "free_path": false,
+      "condition": "normal",
+      "correct": 100,
+      "accuracy": 1.0,
+      "words_found": [
+        "CAMERA",
+        "PIXEL",
+        "KERNEL",
+        "FILTER",
+        "CORNER",
+        "VISION",
+        "MATRIX",
+        "EDGE"
+      ],
+      "size": [
+        10,
+        10
+      ]
+    },
+    {
+      "image": "snap_20261224_160012.png",
+      "grid_found": true,
+      "letters": 225,
+      "free_path": false,
+      "condition": "dim",
+      "correct": 0,
+      "accuracy": 0.0,
+      "words_found": [
+        "GALAXY",
+        "ROCKET",
+        "ASTEROID",
+        "TELESCOPE",
+        "ECLIPSE",
+        "METEOR"
+      ],
+      "size": [
+        13,
+        13
+      ]
+    },
+    {
+      "image": "snap_20261224_160014.png",
+      "grid_found": true,
+      "letters": 225,
+      "free_path": false,
+      "condition": "dim",
+      "correct": 0,
+      "accuracy": 0.0,
+      "words_found": [
+        "GALAXY",
+        "ROCKET",
+        "ASTEROID",
+        "TELESCOPE",
+        "ECLIPSE",
+        "METEOR"
+      ],
+      "size": [
+        13,
+        13
+      ]
+    },
+    {
+      "image": "snap_20261224_160045.png",
+      "grid_found": true,
+      "letters": 225,
+      "free_path": false,
+      "condition": "dim",
+      "correct": 0,
+      "accuracy": 0.0,
+      "words_found": [
+        "GALAXY",
+        "ROCKET",
+        "SATURN",
+        "ASTEROID",
+        "ECLIPSE",
+        "METEOR"
+      ],
+      "size": [
+        15,
+        13
+      ]
+    },
+    {
+      "image": "snap_20261224_160048.png",
+      "grid_found": true,
+      "letters": 225,
+      "free_path": false,
+      "condition": "dim",
+      "correct": 0,
+      "accuracy": 0.0,
+      "words_found": [
+        "GALAXY",
+        "COMET",
+        "ROCKET",
+        "SATURN",
+        "NEBULA",
+        "ASTEROID",
+        "TELESCOPE",
+        "ECLIPSE",
+        "METEOR"
+      ],
+      "size": [
+        15,
+        13
       ]
     }
   ],
-  "overall_accuracy": 0.9137308039747064
+  "overall_accuracy": 0.7207274539113104,
+  "by_condition": {
+    "normal": 0.9290301862556197,
+    "dim": 0.0
+  }
 }

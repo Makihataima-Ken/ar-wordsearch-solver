@@ -13,7 +13,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from experiments.common import snapshot_truth, write_csv
+from experiments.common import snapshot_info, snapshot_truth, write_csv
 from ar_wordsearch.app import load_reader
 from ar_wordsearch.pipeline import solve_still
 from ar_wordsearch.reader import letters_of
@@ -95,6 +95,8 @@ def snapshots(folder: Path):
         truth = snapshot_truth(image, DEFAULT_WORDS)
         if truth is None:
             continue
+        if snapshot_info(image)["free_path"]:
+            continue                                                 # straight words only; see exp_snapshots
         rows, words = truth
         acc, right, total, found = measure(cv2.imread(str(image)), rows, words, load_reader(script_of(words)))
         out.append([image.name, int(found), f"{acc:.3f}", right, total])

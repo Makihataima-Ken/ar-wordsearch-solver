@@ -150,6 +150,6 @@ Run with `python -m experiments.<name>`; output goes to `results/`.
 
 ## Documents
 
-- `report/report.md`: technical report with methods, measurements and limits.
+- `report/report.md`: technical report with methods, measurements and limits; `report/report_ar.docx` is the same report in Arabic.
 - `AI_LOG.md`: use of AI assistance per task (requested, accepted, rejected).
 - `docs/superpowers/plans/2026-12-13-ar-wordsearch-solver.md`: implementation plan.

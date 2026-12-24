@@ -15,6 +15,9 @@
 {"rows": ["..."], "words": "data/examples_more/en_space/words.txt"}
 ```
 
+   Two more entries are optional: `"free_path": true` for a sheet with bent words, and
+   `"condition": "dim"` (or another name) to count a group of snapshots separately.
+
 4. Run `python -m experiments.exp_snapshots` → `results/snapshots.json`.
 
 Snapshots stay on the computer that took them: this folder is in `.gitignore`, only this README

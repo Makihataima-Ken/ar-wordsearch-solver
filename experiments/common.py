@@ -48,6 +48,13 @@ def snapshot_truth(image_path: Path, default_words=None) -> tuple[list[str], lis
     return [row.upper() for row in spec["rows"]], words
 
 
+def snapshot_info(image_path: Path) -> dict:
+    """How a snapshot was taken, from its .json: "free_path" (words may bend) and "condition"
+    ("normal" unless the file says otherwise, e.g. "dim")."""
+    spec = json.loads(image_path.with_suffix(".json").read_text(encoding="utf-8"))
+    return {"free_path": bool(spec.get("free_path", False)), "condition": spec.get("condition", "normal")}
+
+
 def median_ms(fn, repeats: int = 20) -> float:
     times = []
     for _ in range(repeats):

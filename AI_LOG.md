@@ -246,3 +246,13 @@ Tool for this entry: Claude Code (Claude Opus 5.6).
 - **Requested:** key `s` should also record the solved picture, not only the raw frame.
 - **Accepted:** `save_snapshot` also writes the picture on screen to `data/snapshots/solved/` under the same name, and the console says the state and how many words were placed. Tests first.
 - **Rejected:** saving it next to the raw frame: the experiments read every image in that folder.
+
+## Report update and Arabic version; more snapshots measured
+
+Tool for this entry: Claude Code (Claude Opus 5.6).
+
+- **Requested:** update the report, make an Arabic version as a Word file, and leave the member names empty.
+- **Accepted:** `report/report.md` shortened to fit five pages, with the new snapshots, the optional tasks and a contribution table; `report/report_ar.docx` translated from it. `exp_snapshots` solves free-path sheets with the free-path search and groups the accuracy by `condition`.
+- **Measured:** 22 snapshots in normal light: 0.929 of the letters, 200 of 209 words, no absent word reported.
+- **Found, not fixed:** in four photos in dim light the detector takes an inner cell line of the 15×15 sheet for the frame (13 rows or columns), so solving a single photo fails although the live program solved the sheet. Reported as a limit.
+- **Rejected:** leaving the dim photos out of the results.
