@@ -238,3 +238,11 @@ Tool for this entry: Claude Code (Claude Opus 5.6).
 - **Measured:** held-out letters 0.821 → 0.910; webcam snapshots unchanged at 0.914; smallest cell with all words right 16 → 14 px.
 - **Known limits:** the five filter scenes at 7 px motion blur reach 0.725 (0.851 before the faint-stroke change): 16×16 Calibri at small cells is still read worse. A read costs about twice as much as before.
 - **Afterwards:** the team ran it live on en_space (`results/live_en_space.json`): 31 FPS, full detection in 9.4 % of the frames, all 11 words. `--report` with a folder or a missing folder crashed at exit and lost the run; it is now refused at start (tests first).
+
+## Snapshots with the solved view
+
+Tool for this entry: Claude Code (Claude Opus 5.6).
+
+- **Requested:** key `s` should also record the solved picture, not only the raw frame.
+- **Accepted:** `save_snapshot` also writes the picture on screen to `data/snapshots/solved/` under the same name, and the console says the state and how many words were placed. Tests first.
+- **Rejected:** saving it next to the raw frame: the experiments read every image in that folder.

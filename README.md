@@ -27,7 +27,7 @@ Developed and tested with Python 3.14, NumPy 2.5.5 and opencv-python 5.1.0.95 on
 | `--report FILE` | write a JSON report to this file (in an existing folder) at exit (median FPS, time per stage, detector ratio, word results) |
 | `--max-frames N`, `--no-display` | for measurements and tests |
 
-Close the window or press `q` / `Esc` to quit. Other keys: `Space` pause, `s` save the raw frame to `data/snapshots/`, `d` debug view, `r` forget the sheet and search again, `n` next path of each word (with `--free-path`).
+Close the window or press `q` / `Esc` to quit. Other keys: `Space` pause, `s` save the raw frame to `data/snapshots/` and the picture on screen, with the drawn words, to `data/snapshots/solved/` under the same name (wait for `TRACK` first: before that no words are drawn), `d` debug view, `r` forget the sheet and search again, `n` next path of each word (with `--free-path`).
 
 ### Switching word lists and language while it runs
 

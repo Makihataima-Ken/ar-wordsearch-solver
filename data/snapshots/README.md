@@ -1,7 +1,7 @@
 # Live snapshots
 
 1. Print `data/examples_essential/en_example_1/sheet.png` (or any word-search sheet with a black frame).
-2. Run `python -m ar_wordsearch --source 0 --words data/examples_essential/en_example_1/words.txt` and press `s` to save a raw frame here as `snap_<timestamp>.png`. Capture about 10: different rotations, distances, tilts and lighting.
+2. Run `python -m ar_wordsearch --source 0 --words data/examples_essential/en_example_1/words.txt` and press `s` to save a raw frame here as `snap_<timestamp>.png`. Capture about 10: different rotations, distances, tilts and lighting. The picture on screen, with the found words drawn, is saved under the same name in `solved/`; press `s` when the bar shows `TRACK`, otherwise it has no words on it yet. The experiments use the raw frames only.
 3. For each snapshot write `snap_<timestamp>.json` with the true grid, rows top to bottom as printed:
 
 ```json

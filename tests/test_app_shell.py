@@ -8,6 +8,7 @@ import pytest
 
 from ar_wordsearch.__main__ import main
 from ar_wordsearch.app import KEY_SPACE, save_snapshot
+from ar_wordsearch.video import VideoSource
 from tests.helpers import example_image_folder
 from tests.synth import EXAMPLE_1_IMAGE, EXAMPLE_WORDS_FILE
 
@@ -111,6 +112,32 @@ def test_save_snapshot_writes_raw_frame(tmp_path):
     assert path.parent == tmp_path / "snaps" and path.name.startswith("snap_") and path.suffix == ".png"
     assert np.array_equal(cv2.imread(str(path)), frame)
     assert save_snapshot(frame, tmp_path / "snaps") != path      # never overwrites
+
+
+def test_save_snapshot_puts_the_solved_view_in_its_own_folder_under_the_same_name(tmp_path):
+    raw, solved = np.zeros((48, 64, 3), np.uint8), np.full((48, 64, 3), 90, np.uint8)
+    path = save_snapshot(raw, tmp_path, solved)
+    assert np.array_equal(cv2.imread(str(path)), raw)
+    assert np.array_equal(cv2.imread(str(tmp_path / "solved" / path.name)), solved)
+    assert list(tmp_path.glob("*.png")) == [path]                # the experiments read this folder: raw frames only
+
+
+def test_key_s_saves_the_raw_frame_and_the_picture_on_screen(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    images = example_image_folder(tmp_path / "images")
+    keys, displayed = iter([ord("s"), ord("q")]), []
+    monkeypatch.setattr(cv2, "imshow", lambda window, frame: displayed.append(frame.copy()))
+    monkeypatch.setattr(cv2, "waitKey", lambda delay: next(keys))
+    monkeypatch.setattr(cv2, "getWindowProperty", lambda window, prop: 1)
+    monkeypatch.setattr(cv2, "destroyAllWindows", lambda: None)
+    assert main(["--source", str(images), "--words", WORDS]) == 0
+    raw_path, = (tmp_path / "data" / "snapshots").glob("*.png")
+    raw = cv2.imread(str(raw_path))
+    solved = cv2.imread(str(raw_path.parent / "solved" / raw_path.name))
+    with VideoSource(str(images)) as source:
+        assert np.array_equal(raw, source.read()[1])
+    assert np.array_equal(solved, displayed[0]) and not np.array_equal(solved, raw)
+    assert "solved view" in capsys.readouterr().out
 
 
 # ---- camera exposure and gain ------------------------------------------------------------------
