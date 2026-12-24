@@ -172,3 +172,23 @@ def test_corner_refinement_works_in_a_dim_frame():
     refined = refine_corners(dim, rough)
     assert corner_error(rough, truth) > 2.5
     assert corner_error(refined, truth) < 1.0
+
+
+@pytest.mark.parametrize("angle", [0, 90, 180, 270])
+@pytest.mark.parametrize("dark", [0.25, 0.15])
+def test_side_light_does_not_cut_rows_off_the_grid(angle, dark):
+    """A lamp from one side leaves a strip of the paper as dark as the average ink. That strip
+    was taken for the frame line, and up to two rows or columns were cut away with it."""
+    from ar_wordsearch.grid_layout import build_layout
+    from tests.synth import low_light, random_rows
+    sheet, corners = render_sheet(random_rows(12, 12, 12), gridlines=True)
+    frame, truth, _ = place_in_scene(sheet, corners, rot_deg=8, tilt_deg=15, scale=0.85, seed=1)
+    h, w = frame.shape[:2]
+    y, x = np.mgrid[0:h, 0:w]
+    ramp = x / w * np.cos(np.radians(angle)) + y / h * np.sin(np.radians(angle))
+    ramp = (ramp - ramp.min()) / (ramp.max() - ramp.min())
+    lit = low_light(frame * (dark + (1 - dark) * ramp)[..., None], 0.6, 2)
+    det = detect_grid(lit)
+    assert det is not None and corner_error(det.corners, truth) < 1.0
+    layout = build_layout(cv2.cvtColor(lit, cv2.COLOR_BGR2GRAY), det.corners)
+    assert (layout.rows, layout.cols) == (12, 12)
