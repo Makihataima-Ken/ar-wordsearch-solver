@@ -21,8 +21,10 @@ RELOAD_INTERVAL = 0.5      # s between two looks at whether the words file was s
 NOTICE_SECONDS = 2.0       # how long a message stays on screen after a key
 
 
-def save_snapshot(frame: np.ndarray, directory: Path = SNAPSHOT_DIR) -> Path:
-    """Save the raw frame as snap_<timestamp>.png without overwriting earlier ones."""
+def save_snapshot(frame: np.ndarray, directory: Path = SNAPSHOT_DIR, solved: np.ndarray | None = None) -> Path:
+    """Save the raw frame as snap_<timestamp>.png without overwriting earlier ones. `solved`, the
+    same frame with the drawn words, goes to the folder solved/ under the same name: the
+    experiments read every image in `directory`, and they need the raw frames only."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d_%H%M%S")
@@ -31,6 +33,9 @@ def save_snapshot(frame: np.ndarray, directory: Path = SNAPSHOT_DIR) -> Path:
         path = directory / f"snap_{stamp}_{n}.png"
         n += 1
     cv2.imwrite(str(path), frame)
+    if solved is not None:
+        (directory / "solved").mkdir(exist_ok=True)
+        cv2.imwrite(str(directory / "solved" / path.name), solved)
     return path
 
 
@@ -285,7 +290,10 @@ def run(args) -> int:
                 if key == KEY_SPACE:
                     paused = not paused
                 elif key == ord("s"):
-                    print(f"snapshot saved: {save_snapshot(raw)}")
+                    path = save_snapshot(raw, solved=shown)
+                    placed = sum(r.status != "missing" for r in pipeline.results)
+                    print(f"snapshot saved: {path}, solved view in {path.parent / 'solved'} "
+                          f"({pipeline.state.name}, {placed}/{len(pipeline.words)} words)")
                 elif key == ord("d"):
                     pipeline.debug = not pipeline.debug
                 elif key == ord("r"):
