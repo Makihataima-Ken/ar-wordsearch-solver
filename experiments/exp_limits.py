@@ -4,21 +4,22 @@ Synthetic sweep (default) -> results/limits.csv and a summary on screen.
     python -m experiments.exp_limits
 The same measurement on real captures (image + ground-truth JSON next to it):
     python -m experiments.exp_limits --snapshots data/snapshots
-where every `name.png|jpg` has a `name.json` with {"rows": ["ABC...", ...], "words": ["WORD", ...]}.
+where every `name.png|jpg` has a `name.json`, see data/snapshots/README.md. The words choose the reader.
 """
 
 import argparse
-import json
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from experiments.common import write_csv
+from experiments.common import snapshot_truth, write_csv
+from ar_wordsearch.app import load_reader
 from ar_wordsearch.pipeline import solve_still
 from ar_wordsearch.reader import letters_of
 from ar_wordsearch.search import find_exact
 from ar_wordsearch.templates import load_templates
+from ar_wordsearch.wordlists import script_of
 from tests.synth import EXAMPLE_1_ROWS, EXAMPLE_2_ROWS, EXAMPLE_WORDS, place_in_scene, render_sheet
 
 SHEET_CELL = 60
@@ -26,6 +27,7 @@ CELL_SIZES = [40, 36, 32, 28, 24, 20, 18, 16, 14, 13, 12, 11, 10, 9, 8]
 TILTS = list(range(0, 80, 5))
 SEEDS = 3
 TILT_SWEEP_CELL = 30
+DEFAULT_WORDS = "data/examples_essential/en_example_1/words.txt"   # snapshots whose .json names no words
 
 
 def measure(frame, rows, words, templates) -> tuple[float, int, int, bool]:
@@ -87,17 +89,14 @@ def synthetic(templates):
     print(f"largest tilt with all words right in all {SEEDS} runs (cell {TILT_SWEEP_CELL} px): {largest} deg")
 
 
-def snapshots(folder: Path, templates):
+def snapshots(folder: Path):
     out = []
     for image in sorted(p for p in folder.iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".bmp")):
-        truth_file = image.with_suffix(".json")
-        if not truth_file.exists():
-            print("skip (no ground truth):", image.name)
+        truth = snapshot_truth(image, DEFAULT_WORDS)
+        if truth is None:
             continue
-        truth = json.loads(truth_file.read_text(encoding="utf-8"))
-        rows, words = [r.upper() for r in truth["rows"]], [w.upper() for w in truth["words"]]
-        frame = cv2.imread(str(image))
-        acc, right, total, found = measure(frame, rows, words, templates)
+        rows, words = truth
+        acc, right, total, found = measure(cv2.imread(str(image)), rows, words, load_reader(script_of(words)))
         out.append([image.name, int(found), f"{acc:.3f}", right, total])
         print(image.name, "grid", found, "letters %.3f" % acc, f"words {right}/{total}")
     print("wrote", write_csv("limits_snapshots.csv", ["image", "grid_found", "letter_accuracy", "words_right", "words_total"], out))
@@ -108,6 +107,6 @@ if __name__ == "__main__":
     parser.add_argument("--snapshots", type=Path, help="folder with captures and ground-truth JSON files")
     args = parser.parse_args()
     if args.snapshots:
-        snapshots(args.snapshots, load_templates())
+        snapshots(args.snapshots)
     else:
         synthetic(load_templates())

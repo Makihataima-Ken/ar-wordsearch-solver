@@ -8,35 +8,30 @@ Run:  uv run python -m experiments.exp_snapshots [words.txt]   ->  results/snaps
 
 import json
 import sys
+from pathlib import Path
 
 import cv2
 import numpy as np
 
-from experiments.common import RESULTS, ROOT
+from ar_wordsearch.app import load_reader
+from ar_wordsearch.pipeline import solve_still
+from ar_wordsearch.reader import letters_of
+from ar_wordsearch.wordlists import script_of
+from experiments.common import RESULTS, ROOT, snapshot_truth
+
+SNAPSHOTS = ROOT / "data" / "snapshots"
+DEFAULT_WORDS = ROOT / "data" / "examples_essential" / "en_example_1" / "words.txt"
 
 
 def main() -> None:
-    try:
-        from ar_wordsearch.app import load_reader
-        from ar_wordsearch.pipeline import solve_still
-        from ar_wordsearch.reader import letters_of
-        from ar_wordsearch.search import load_words
-        from ar_wordsearch.wordlists import script_of
-    except ImportError:
-        print("reader not implemented yet (task T3): nothing measured")
-        return
-    default = ROOT / "data" / "examples_essential" / "en_example_1" / "words.txt"
-    default_words = sys.argv[1] if len(sys.argv) > 1 else default
+    default_words = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else DEFAULT_WORDS
     per_image, correct, total = [], 0, 0
-    for image_path in sorted((ROOT / "data" / "snapshots").glob("*.png")):
-        truth_path = image_path.with_suffix(".json")
-        if not truth_path.exists():
-            print("skip (no ground truth):", image_path.name)
+    for image_path in sorted(SNAPSHOTS.glob("*.png")):
+        spec = snapshot_truth(image_path, default_words)
+        if spec is None:
             continue
-        spec = json.loads(truth_path.read_text(encoding="utf-8"))
-        truth = np.array([list(r) for r in spec["rows"]])
-        words_path = ROOT / spec["words"] if "words" in spec else default_words
-        words = load_words(words_path)
+        rows, words = spec
+        truth = np.array([list(r) for r in rows])
         result = solve_still(cv2.imread(str(image_path)), words, load_reader(script_of(words)))
         entry = {"image": image_path.name, "grid_found": result is not None, "letters": int(truth.size)}
         if result is not None:
@@ -47,7 +42,7 @@ def main() -> None:
             correct += ok
         total += truth.size
         per_image.append(entry)
-        print(entry)
+        print(ascii(entry))                                # a Windows console may lack the Arabic letters
     RESULTS.mkdir(exist_ok=True)
     summary = {"images": per_image, "overall_accuracy": correct / total if total else None}
     (RESULTS / "snapshots.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
